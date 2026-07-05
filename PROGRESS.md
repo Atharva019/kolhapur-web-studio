@@ -1,8 +1,8 @@
 # Build Progress
 
 CURRENT PHASE: 0
-CURRENT TASK: 0.1
-STATUS: not_started
+CURRENT TASK: 0.3
+STATUS: waiting_on_human
 
 ## Phase log
 - [ ] Phase 0 — Scaffold + Database
@@ -14,3 +14,4 @@ STATUS: not_started
 
 ## Notes
 (loop appends dated notes here)
+- 2026-07-05: 0.1 done (repo layout, venv, deps, Next.js dashboard + shadcn). 0.2 done (.env.example). Stopped at 0.3 [HUMAN]: need Supabase project + Gemini API key in .env.
