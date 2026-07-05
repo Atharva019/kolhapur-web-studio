@@ -2,21 +2,22 @@ import type { Slots } from "@/types";
 
 export function ContactMap({ slots }: { slots: Slots }) {
   return (
-    <section className="bg-[var(--c-bg)] px-6 py-16 sm:px-12">
-      <h2 className="text-center font-[family-name:var(--font-head)] text-3xl font-bold text-[var(--c-fg)]">
-        Find Us
-      </h2>
-      <div className="mx-auto mt-10 grid max-w-4xl items-center gap-8 sm:grid-cols-2">
-        <div className="space-y-4 text-[var(--c-fg)]">
-          <p>{slots.address}</p>
-          <p>
-            <a href={`tel:${slots.phone}`} className="font-semibold text-[var(--c-primary)]">
+    <section className="bg-[var(--c-bg)] px-6 py-20 sm:px-12">
+      <h2 className="text-center font-[family-name:var(--font-head)] text-4xl text-[var(--c-fg)]">Find Us</h2>
+      <div aria-hidden className="mx-auto mt-5 h-px w-12 bg-[var(--c-primary)]/50" />
+      <div className="mx-auto mt-12 grid max-w-4xl items-center gap-10 sm:grid-cols-2">
+        <div>
+          <p className="text-xs font-semibold tracking-[0.3em] text-[var(--c-accent)]">ADDRESS</p>
+          <p className="mt-3 text-lg leading-relaxed text-[var(--c-fg)]">{slots.address}</p>
+          <p className="mt-6 text-xs font-semibold tracking-[0.3em] text-[var(--c-accent)]">PHONE</p>
+          <p className="mt-3">
+            <a href={`tel:${slots.phone}`} className="font-[family-name:var(--font-head)] text-2xl text-[var(--c-fg)]">
               {slots.phone}
             </a>
           </p>
           <a
             href={slots.whatsapp_link}
-            className="inline-block rounded-md bg-[var(--c-primary)] px-6 py-3 font-semibold text-[var(--c-bg)]"
+            className="mt-8 inline-block rounded-[var(--radius)] bg-[var(--c-primary)] px-7 py-3 font-semibold text-[var(--c-bg)]"
           >
             Message us on WhatsApp
           </a>
@@ -25,12 +26,13 @@ export function ContactMap({ slots }: { slots: Slots }) {
           <iframe
             src={slots.map_embed}
             title="Map"
-            className="h-64 w-full rounded-lg border-0"
+            className="h-72 w-full border-0"
+            style={{ borderRadius: "var(--radius)" }}
             loading="lazy"
             referrerPolicy="no-referrer-when-downgrade"
           />
         ) : (
-          <div aria-hidden className="h-64 rounded-lg bg-[var(--c-surface)]" />
+          <div aria-hidden className="h-72 bg-[var(--c-surface)]" style={{ borderRadius: "var(--radius)" }} />
         )}
       </div>
     </section>
@@ -39,14 +41,16 @@ export function ContactMap({ slots }: { slots: Slots }) {
 
 export function ContactFooter({ slots }: { slots: Slots }) {
   return (
-    <footer className="bg-[var(--c-primary)] px-6 py-10 text-center text-[var(--c-bg)]">
-      <p className="font-[family-name:var(--font-head)] text-xl font-bold">{slots.business_name}</p>
-      <p className="mt-2 text-sm opacity-90">{slots.address}</p>
-      <p className="mt-1 text-sm opacity-90">
-        <a href={`tel:${slots.phone}`}>{slots.phone}</a>
+    <footer className="border-t border-[var(--c-line)] bg-[var(--c-bg)] px-6 py-12 text-center">
+      <p className="font-[family-name:var(--font-head)] text-2xl text-[var(--c-fg)]">{slots.business_name}</p>
+      <p className="mt-3 text-sm text-[var(--c-fg)]/60">{slots.address}</p>
+      <p className="mt-1 text-sm">
+        <a href={`tel:${slots.phone}`} className="text-[var(--c-primary)]">
+          {slots.phone}
+        </a>
       </p>
-      <p className="mt-4 text-xs opacity-70">
-        © {new Date().getFullYear()} {slots.business_name}
+      <p className="mt-6 text-xs tracking-wide text-[var(--c-fg)]/40">
+        © {new Date().getFullYear()} {slots.business_name} · Kolhapur
       </p>
     </footer>
   );

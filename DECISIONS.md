@@ -9,3 +9,5 @@ Format: DATE | PHASE.TASK | decision | why
 2026-07-06 | 1.4 | blocks hand-written Tailwind (HyperUI-style), system font stacks, no webfonts | zero network at build, swap for next/font later
 2026-07-06 | 1.7 | generator overwrites site.config.json then restores it; output copied to sites/output/{slug} | committed sample config stays pristine
 2026-07-06 | 1.7 | leads have no menus/reviews yet: generic per-category menu + clearly-generic placeholder quotes; real data comes from Phase 2 requirements flow | preview only needs to look real
+2026-07-06 | design | reversed system-font decision: 10 Google fonts self-hosted via next/font (bundled into static export, still zero-cost); themes get real type pairs | client sites must not look templated
+2026-07-06 | design | palettes grounded in Kolhapur vernacular (chai/copper, lal rassa/brass, laterite/monsoon, bazaar haldi/peacock); signature elements: dotted menu leaders, typographic monogram hero, per-theme radius | avoid AI-default cream+terracotta look

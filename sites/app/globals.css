@@ -5,3 +5,40 @@ body {
   color: var(--c-fg);
   font-family: var(--font-body);
 }
+
+/* Orchestrated page-load: hero children rise in sequence. One moment, not scattered effects. */
+@media (prefers-reduced-motion: no-preference) {
+  .rise > * {
+    animation: rise 0.7s cubic-bezier(0.2, 0.6, 0.2, 1) both;
+  }
+  .rise > *:nth-child(2) { animation-delay: 0.12s; }
+  .rise > *:nth-child(3) { animation-delay: 0.24s; }
+  .rise > *:nth-child(4) { animation-delay: 0.36s; }
+}
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Dotted price leaders — the vernacular of a printed menu card. */
+.leader {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6em;
+}
+.leader::after {
+  content: "";
+  order: 1;
+  flex: 1;
+  border-bottom: 2px dotted var(--c-line);
+  transform: translateY(-0.28em);
+}
+.leader > .price {
+  order: 2;
+}
+
+:focus-visible {
+  outline: 2px solid var(--c-accent);
+  outline-offset: 2px;
+}

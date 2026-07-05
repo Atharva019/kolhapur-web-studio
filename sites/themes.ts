@@ -1,5 +1,7 @@
-// Theme = palette + font pair, applied as CSS custom properties on <body>.
-// ponytail: system font stacks, no webfonts — zero network at build, swap for next/font when clients demand brand fonts.
+// Theme = palette + font pair + shape language, applied as CSS custom properties on <body>.
+// Palettes are grounded in Kolhapur's visual world (chai/copper, lal rassa/brass,
+// laterite/monsoon, bazaar haldi/peacock) — not generic web defaults.
+// Font families are wired up in fonts.ts (next/font, self-hosted into the static export).
 
 export type Theme = {
   vibe: string;
@@ -8,63 +10,73 @@ export type Theme = {
 
 export const themes: Record<string, Theme> = {
   "cafe-warm": {
-    vibe: "cozy, earthy, handmade",
+    vibe: "chai, copper kettle, cardamom — handmade and unhurried",
     vars: {
-      "--c-bg": "#FFF8F0",
-      "--c-fg": "#3E2723",
-      "--c-primary": "#A0522D",
-      "--c-accent": "#E8B04B",
-      "--c-surface": "#F6EADD",
-      "--font-head": "Georgia, 'Times New Roman', serif",
-      "--font-body": "system-ui, -apple-system, sans-serif",
-    },
-  },
-  "resort-luxe": {
-    vibe: "dark, gold, premium",
-    vars: {
-      "--c-bg": "#0F1E1C",
-      "--c-fg": "#F2EDE4",
-      "--c-primary": "#C9A227",
-      "--c-accent": "#4E8A6E",
-      "--c-surface": "#1A2E2B",
-      "--font-head": "'Palatino Linotype', Palatino, Georgia, serif",
-      "--font-body": "Georgia, serif",
+      "--c-bg": "#F7EDDF",
+      "--c-fg": "#2D1B12",
+      "--c-primary": "#B4551D",
+      "--c-accent": "#3E6B4F",
+      "--c-surface": "#EFDFC7",
+      "--c-line": "#D9C3A5",
+      "--radius": "14px",
+      "--font-head": "var(--font-young-serif)",
+      "--font-body": "var(--font-nunito-sans)",
     },
   },
   "restaurant-classic": {
-    vibe: "white tablecloth, deep red, timeless",
+    vibe: "lal rassa, ghee, brass thali — proud and traditional",
     vars: {
-      "--c-bg": "#FFFDF7",
-      "--c-fg": "#1F1A17",
-      "--c-primary": "#8C1C13",
-      "--c-accent": "#D4A017",
-      "--c-surface": "#F5EFE3",
-      "--font-head": "Georgia, 'Times New Roman', serif",
-      "--font-body": "Verdana, Geneva, sans-serif",
+      "--c-bg": "#F6EFDE",
+      "--c-fg": "#231710",
+      "--c-primary": "#7A1E12",
+      "--c-accent": "#B98A2E",
+      "--c-surface": "#EFE4C9",
+      "--c-line": "#D9C89F",
+      "--radius": "4px",
+      "--font-head": "var(--font-marcellus)",
+      "--font-body": "var(--font-alegreya-sans)",
+    },
+  },
+  "resort-luxe": {
+    vibe: "Panhala laterite, monsoon forest at dusk — quiet luxury",
+    vars: {
+      "--c-bg": "#101815",
+      "--c-fg": "#EFEAE0",
+      "--c-primary": "#B99754",
+      "--c-accent": "#A65A3A",
+      "--c-surface": "#1A2620",
+      "--c-line": "#31413A",
+      "--radius": "2px",
+      "--font-head": "var(--font-cormorant)",
+      "--font-body": "var(--font-jost)",
     },
   },
   "modern-minimal": {
-    vibe: "clean, monochrome, airy",
+    vibe: "ink on bone, one electric line — city-modern",
     vars: {
-      "--c-bg": "#FAFAFA",
-      "--c-fg": "#171717",
-      "--c-primary": "#111827",
-      "--c-accent": "#6366F1",
-      "--c-surface": "#EFEFEF",
-      "--font-head": "system-ui, -apple-system, sans-serif",
-      "--font-body": "system-ui, -apple-system, sans-serif",
+      "--c-bg": "#F5F5F2",
+      "--c-fg": "#131313",
+      "--c-primary": "#131313",
+      "--c-accent": "#2F5AF3",
+      "--c-surface": "#EBEBE6",
+      "--c-line": "#D8D8D0",
+      "--radius": "0px",
+      "--font-head": "var(--font-sora)",
+      "--font-body": "var(--font-inter)",
     },
   },
   vibrant: {
-    vibe: "bold, sunny, energetic",
+    vibe: "bazaar at noon — haldi, chilli, peacock",
     vars: {
-      "--c-bg": "#FFF7ED",
-      "--c-fg": "#431407",
-      "--c-primary": "#EA580C",
-      "--c-accent": "#0EA5E9",
-      "--c-surface": "#FFEDD5",
-      "--font-head": "'Trebuchet MS', Tahoma, sans-serif",
-      "--font-body": "system-ui, -apple-system, sans-serif",
+      "--c-bg": "#FAF1E3",
+      "--c-fg": "#33170E",
+      "--c-primary": "#D62828",
+      "--c-accent": "#1B7FA6",
+      "--c-surface": "#F6E3BC",
+      "--c-line": "#E8CD96",
+      "--radius": "10px",
+      "--font-head": "var(--font-bricolage)",
+      "--font-body": "var(--font-karla)",
     },
   },
 };
