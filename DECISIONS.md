@@ -5,3 +5,7 @@ Format: DATE | PHASE.TASK | decision | why
 2026-07-05 | 0.6 | retry via LangChain .with_retry + InMemoryRateLimiter instead of custom backoff code | already-installed dep covers it
 2026-07-05 | 0.4 | RLS enabled with zero policies = service-role-only access (service role bypasses RLS) | simplest lockdown, policies come with public clients
 2026-07-05 | 0.4-0.7 | wrote all local code before .env exists; only migration apply + live acceptance tests wait on human | maximizes progress per human roundtrip
+2026-07-06 | 1.4-1.6 | one Next.js static-export workspace in sites/, templates = block-id compositions, not 3 full projects | one node_modules, one build pipeline
+2026-07-06 | 1.4 | blocks hand-written Tailwind (HyperUI-style), system font stacks, no webfonts | zero network at build, swap for next/font later
+2026-07-06 | 1.7 | generator overwrites site.config.json then restores it; output copied to sites/output/{slug} | committed sample config stays pristine
+2026-07-06 | 1.7 | leads have no menus/reviews yet: generic per-category menu + clearly-generic placeholder quotes; real data comes from Phase 2 requirements flow | preview only needs to look real
