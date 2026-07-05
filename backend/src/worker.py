@@ -1,0 +1,57 @@
+"""Event-poller worker: polls the events table, dispatches, marks processed.
+
+Single worker by design (doc 09 seam). Stateless — all state lives in Postgres.
+Run: python -m src.worker
+"""
+
+import time
+from datetime import datetime, timezone
+
+from src.db.client import get_supabase
+
+POLL_INTERVAL_SECONDS = 5
+BATCH_SIZE = 20
+
+
+def process_event(event: dict) -> None:
+    # ponytail: no real handlers yet; phase 2+ registers them by event type
+    print(f"[worker] event {event['id']} type={event['type']}")
+
+
+def poll_once(sb) -> int:
+    """Process one batch of unprocessed events. Returns number processed.
+
+    Idempotent: the update is guarded on processed_at still being null,
+    so re-running over the same event is a no-op.
+    """
+    rows = (
+        sb.table("events")
+        .select("*")
+        .is_("processed_at", "null")
+        .order("created_at")
+        .limit(BATCH_SIZE)
+        .execute()
+        .data
+    )
+    for event in rows:
+        process_event(event)
+        (
+            sb.table("events")
+            .update({"processed_at": datetime.now(timezone.utc).isoformat()})
+            .eq("id", event["id"])
+            .is_("processed_at", "null")
+            .execute()
+        )
+    return len(rows)
+
+
+def main() -> None:
+    sb = get_supabase()
+    print(f"[worker] polling events every {POLL_INTERVAL_SECONDS}s")
+    while True:
+        poll_once(sb)
+        time.sleep(POLL_INTERVAL_SECONDS)
+
+
+if __name__ == "__main__":
+    main()
