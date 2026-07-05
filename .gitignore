@@ -1,0 +1,21 @@
+# secrets
+.env
+.env.local
+.env*.local
+
+# python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+
+# node
+node_modules/
+.next/
+out/
+
+# generated sites
+sites/output/
+
+# misc
+.DS_Store

@@ -1,0 +1,10 @@
+fastapi
+uvicorn
+supabase
+langchain
+langchain-google-genai
+langchain-groq
+pydantic
+pytest
+python-dotenv
+httpx
