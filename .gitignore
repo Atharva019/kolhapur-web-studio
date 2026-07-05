@@ -19,3 +19,5 @@ sites/output/
 
 # misc
 .DS_Store
+sites/out/
+sites/.next/

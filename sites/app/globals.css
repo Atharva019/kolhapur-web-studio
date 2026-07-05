@@ -1,0 +1,7 @@
+@import "tailwindcss";
+
+body {
+  background: var(--c-bg);
+  color: var(--c-fg);
+  font-family: var(--font-body);
+}

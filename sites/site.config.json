@@ -1,0 +1,25 @@
+{
+  "category": "cafe",
+  "theme": "cafe-warm",
+  "preview": true,
+  "slots": {
+    "business_name": "Sample Cafe",
+    "tagline": "Fresh coffee, warm corners, and the best misal in town.",
+    "about": "A neighbourhood cafe serving Kolhapur since forever.",
+    "menu_items": [
+      { "name": "Filter Coffee", "price": "₹60", "description": "Strong, hot, South-style." },
+      { "name": "Misal Pav", "price": "₹90", "description": "Kolhapuri tarri, extra farsan." },
+      { "name": "Sandwich", "price": "₹80", "description": "Grilled veg, house chutney." },
+      { "name": "Cold Coffee", "price": "₹110", "description": "Blended with ice cream." }
+    ],
+    "gallery_images": [],
+    "review_quotes": [
+      { "quote": "Best misal in the area, hands down.", "author": "Ravi P." },
+      { "quote": "Cozy place, great coffee, friendly staff.", "author": "Sneha K." }
+    ],
+    "phone": "+91 90000 00000",
+    "address": "Near Rankala Lake, Kolhapur, Maharashtra",
+    "map_embed": "https://maps.google.com/maps?q=Rankala%20Lake%20Kolhapur&output=embed",
+    "whatsapp_link": "https://wa.me/919000000000"
+  }
+}
