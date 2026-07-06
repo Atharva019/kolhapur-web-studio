@@ -60,7 +60,20 @@ def transition(lead_id: str, to_state: str, actor: str = "agent", reason: str = 
               {"from": from_state, "to": to_state, "reason": reason})
         raise IllegalTransition(f"{from_state} -> {to_state}")
 
-    sb.table("leads").update({"status": to_state}).eq("id", lead_id).execute()
+    # compare-and-swap: guard on the status we validated, so a concurrent
+    # transition (agent worker vs dashboard operator) can't sneak past validation
+    updated = (
+        sb.table("leads")
+        .update({"status": to_state})
+        .eq("id", lead_id)
+        .eq("status", from_state)
+        .execute()
+        .data
+    )
+    if not updated:
+        audit(actor, "transition_conflict", "lead", lead_id,
+              {"from": from_state, "to": to_state, "reason": reason})
+        raise IllegalTransition(f"{from_state} -> {to_state}: state changed concurrently")
     audit(actor, "state_transition", "lead", lead_id,
           {"from": from_state, "to": to_state, "reason": reason})
     return to_state

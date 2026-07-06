@@ -45,6 +45,17 @@ def test_illegal_transitions_raise_and_audit(from_state, to_state):
     sb.table.return_value.update.assert_not_called()
 
 
+def test_concurrent_transition_conflict_raises():
+    # TOCTOU guard: update matched zero rows because status changed after validation
+    sb = _sb_with_status("COLD")
+    sb.table.return_value.update.return_value.eq.return_value.eq.return_value.execute.return_value.data = []
+    with patch("src.agent.state.get_supabase", return_value=sb):
+        with pytest.raises(IllegalTransition, match="concurrently"):
+            transition("lead-1", "CONTACTED")
+    inserted = sb.table.return_value.insert.call_args[0][0]
+    assert inserted["action"] == "transition_conflict"
+
+
 def test_escapes_reachable_from_every_pipeline_state():
     for state in PIPELINE:
         for escape in ESCAPES:
