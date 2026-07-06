@@ -24,7 +24,8 @@ def rows_to_leads(rows: list[dict], city: str, language: str) -> tuple[list[dict
             continue
         lead = {
             "name": row["name"],
-            "category": row.get("category") or None,
+            # "Cafe/Bakery" → "Cafe": templates + scoring key off the primary category
+            "category": (row.get("category") or "").split("/")[0].strip() or None,
             "phone": row.get("phone") or None,
             "address": row.get("address") or None,
             "region": row.get("area") or None,
@@ -36,7 +37,8 @@ def rows_to_leads(rows: list[dict], city: str, language: str) -> tuple[list[dict
             "language": language,
         }
         score = score_lead(
-            {**lead, "review_count": row.get("review_count"), "rating": row.get("rating"),
+            {**lead, "review_count": row.get("review_count") or row.get("reviews_count"),
+             "rating": row.get("rating"),
              "notes": row.get("notes"), "ig_handle": lead["instagram"]}
         )
         if score is None:

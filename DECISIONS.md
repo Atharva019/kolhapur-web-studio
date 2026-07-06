@@ -25,3 +25,4 @@ Format: DATE | PHASE.TASK | decision | why
 2026-07-06 | 3.3 | site.config.json swap serialises builds (single worker) | per-build temp workspace if we ever parallelise
 2026-07-06 | 3.6 | failure injection done at deploy step (broken CF token), not "bad asset path" | static builds can't fail on asset URLs (client-side); the failure-path contract (failed status + alert + soft client msg + no crash) is what matters and is fully exercised
 2026-07-06 | 3.6 | worker marks poison events processed after handler failure | a failing build must not wedge the queue in a retry loop; handler owns alerting
+- 2026-07-07: leads.csv gitignored — real business contact data is operational, not code. Importer normalizes compound categories ("Cafe/Bakery" -> "Cafe") and accepts reviews_count alias; audit entity_id left null for preview deploys (uuid column, slug goes in detail).

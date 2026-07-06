@@ -52,5 +52,6 @@ def deploy_site(out_dir: Path, slug: str, deal_id: str | None = None) -> str:
             "entity_id": deal_id,
             "payload": {"deal_id": deal_id, "url": url},
         }).execute()
-    audit("factory", "site_deployed", "deal", deal_id or slug, {"url": url})
+    # entity_id is uuid; previews have no deal, so the slug goes in detail instead
+    audit("factory", "site_deployed", "deal", deal_id, {"url": url, "slug": slug})
     return url
