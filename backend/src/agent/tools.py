@@ -41,7 +41,12 @@ def save_requirement(lead_id: str, field: str, value: str) -> str:
 
 
 def flag_human(lead_id: str, reason: str) -> str:
-    """Escalate this lead to a human operator."""
+    """Escalate this lead to a human operator. Idempotent: re-flagging is a no-op."""
+    sb = get_supabase()
+    current = sb.table("leads").select("status").eq("id", lead_id).single().execute().data["status"]
+    if current == "NEEDS_HUMAN":
+        audit("agent", "flag_human_repeat", "lead", lead_id, {"reason": reason})
+        return "already flagged for human review"
     transition(lead_id, "NEEDS_HUMAN", actor="agent", reason=reason)
     return "flagged for human review"
 

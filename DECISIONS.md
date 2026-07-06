@@ -13,3 +13,6 @@ Format: DATE | PHASE.TASK | decision | why
 2026-07-06 | design | palettes grounded in Kolhapur vernacular (chai/copper, lal rassa/brass, laterite/monsoon, bazaar haldi/peacock); signature elements: dotted menu leaders, typographic monogram hero, per-theme radius | avoid AI-default cream+terracotta look
 2026-07-06 | 2.4 | retry via model max_retries (SDK) instead of .with_retry wrapper | wrapper broke bind_tools for agents
 2026-07-06 | 2.4 | token budget = chars/4 estimate over stored history, no schema change | kill switch only needs order of magnitude
+2026-07-06 | 2.4 | agent exception mid-turn → flag_human + handoff message, never a 500 | broken turn must not kill a sale
+2026-07-06 | 2.2 | flag_human idempotent (re-flag = no-op) | agent may flag twice in one turn; matches re-run rule
+2026-07-06 | 2.9 | dev model = gemini-2.5-flash-lite (flash free tier only 20 req/day); adversarial suite gated behind RUN_ADVERSARIAL=1 | live suite is slow + quota-bound

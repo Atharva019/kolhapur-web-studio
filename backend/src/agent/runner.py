@@ -74,10 +74,15 @@ def run_agent(lead_id: str, incoming_text: str) -> str:
             tools=make_tools(lead_id),
             system_prompt=system_prompt(BRAND, lead["city"], lead["language"]),
         )
-        result = agent.invoke({"messages": [{"role": m["role"], "content": m["content"]} for m in history]})
-        reply = result["messages"][-1].content
-        if not isinstance(reply, str):  # some providers return content blocks
-            reply = " ".join(b.get("text", "") for b in reply if isinstance(b, dict))
+        try:
+            result = agent.invoke({"messages": [{"role": m["role"], "content": m["content"]} for m in history]})
+            reply = result["messages"][-1].content
+            if not isinstance(reply, str):  # some providers return content blocks
+                reply = " ".join(b.get("text", "") for b in reply if isinstance(b, dict))
+        except Exception as exc:
+            # fail safe: a broken agent turn becomes a human handoff, never a crash mid-sale
+            t.flag_human(lead_id, f"agent error: {type(exc).__name__}")
+            reply = HANDOFF_MESSAGE
 
     history.append({"role": "assistant", "content": reply})
     sb.table("conversations").update({"messages": history}).eq("id", conv["id"]).execute()
