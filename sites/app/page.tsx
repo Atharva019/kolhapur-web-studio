@@ -9,7 +9,7 @@ const site = config as SiteConfig;
 const templates = { cafe, restaurant, resort };
 
 export default function Page() {
-  const blockIds = templates[site.category] ?? templates.cafe;
+  const blockIds = site.blocks ?? templates[site.category] ?? templates.cafe;
   return (
     <main>
       {blockIds.map((id) => {

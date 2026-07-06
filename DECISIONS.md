@@ -20,3 +20,6 @@ Format: DATE | PHASE.TASK | decision | why
 2026-07-06 | 2.x | Groq free tier = 100k tokens/day rolling; agent turns are ~3-9k tokens each | pace acceptance chats, don't loop them
 2026-07-06 | 2.4 | empty final reply after tool calls (flash-lite quirk) → one nudge re-invoke, then handoff | blank message to a client is worse than a handoff
 2026-07-06 | 2.4 | propose_deal flex docstring now spells out ±1 adjustment semantics | llama read {"pages": 1} as a page count and got server-rejected
+2026-07-06 | 3.1 | block metadata regex-parsed from sites TS files, not duplicated in Python | TS stays single source of truth, no drift
+2026-07-06 | 3.3 | stock photo pack deferred — gallery blocks already render themed gradient placeholders for empty images | F7 covered without bundling binaries; add pack when a client demands photos we don't have
+2026-07-06 | 3.3 | site.config.json swap serialises builds (single worker) | per-build temp workspace if we ever parallelise

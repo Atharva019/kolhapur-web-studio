@@ -18,6 +18,7 @@ export type Category = "cafe" | "restaurant" | "resort";
 
 export type SiteConfig = {
   category: Category;
+  blocks?: string[]; // tier-filtered override from BuildSpec; absent → full template list
   theme: string; // key of themes.ts
   preview: boolean; // true → watermark ribbon
   slots: Slots;
