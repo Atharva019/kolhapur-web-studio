@@ -1,11 +1,23 @@
+import hmac
 import logging
+import os
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, Header, HTTPException, Request
+from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel
 
+from src.agent.state import PIPELINE, IllegalTransition, transition
 from src.db.client import get_supabase
 
 app = FastAPI(title="ai-website-agent")
 log = logging.getLogger(__name__)
+
+app.add_middleware(  # dashboard dev server
+    CORSMiddleware,
+    allow_origins=["http://localhost:3000"],
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 
 @app.get("/health")
@@ -16,3 +28,124 @@ def health():
         log.exception("health check: db unreachable")  # details stay server-side
         raise HTTPException(status_code=503, detail="db unreachable")
     return {"status": "ok", "db": True}
+
+
+# ---------- chat ----------
+
+class ChatIn(BaseModel):
+    text: str
+
+
+@app.post("/chat/{lead_id}")
+def chat(lead_id: str, body: ChatIn):
+    from src.agent.runner import run_agent  # lazy: keeps /health fast to import
+
+    try:
+        return {"reply": run_agent(lead_id, body.text)}
+    except Exception:
+        log.exception("agent failed")
+        raise HTTPException(status_code=500, detail="agent error")
+
+
+# ---------- admin (basic env-password auth for now) ----------
+
+def check_admin(password: str | None) -> None:
+    expected = os.environ.get("ADMIN_PASSWORD", "")
+    if not expected or not hmac.compare_digest(password or "", expected):
+        raise HTTPException(status_code=401, detail="bad admin password")
+
+
+def advance_to(lead_id: str, target: str, actor: str) -> None:
+    """Walk the linear pipeline one legal step at a time until target."""
+    sb = get_supabase()
+    for _ in PIPELINE:
+        current = sb.table("leads").select("status").eq("id", lead_id).single().execute().data["status"]
+        if current == target or current not in PIPELINE:
+            return
+        if PIPELINE.index(current) > PIPELINE.index(target):
+            return
+        transition(lead_id, PIPELINE[PIPELINE.index(current) + 1], actor=actor, reason=f"advance to {target}")
+
+
+@app.get("/admin/deals")
+def admin_deals(x_admin_password: str | None = Header(default=None)):
+    check_admin(x_admin_password)
+    deals = (
+        get_supabase().table("deals")
+        .select("*, packages(name, price_min, price_max, features), leads(id, name, phone, status)")
+        .in_("status", ["proposed", "pending_approval"])
+        .order("created_at", desc=True)
+        .execute()
+        .data
+    )
+    return deals
+
+
+@app.get("/admin/transcript/{lead_id}")
+def admin_transcript(lead_id: str, x_admin_password: str | None = Header(default=None)):
+    check_admin(x_admin_password)
+    rows = get_supabase().table("conversations").select("messages").eq("lead_id", lead_id).limit(1).execute().data
+    return {"messages": rows[0]["messages"] if rows else []}
+
+
+class ApproveIn(BaseModel):
+    price: float | None = None  # operator may edit price before approving
+
+
+@app.post("/admin/deals/{deal_id}/approve")
+def approve_deal(deal_id: str, body: ApproveIn, x_admin_password: str | None = Header(default=None)):
+    check_admin(x_admin_password)
+    from src.billing.razorpay import create_payment_link
+
+    sb = get_supabase()
+    deal = sb.table("deals").select("*").eq("id", deal_id).single().execute().data
+    update = {"status": "approved", "approved_by": "operator"}
+    if body.price is not None:
+        update["price"] = body.price
+    sb.table("deals").update(update).eq("id", deal_id).execute()
+
+    link = create_payment_link(deal_id)
+    sb.table("events").insert({
+        "type": "message_send",
+        "entity_id": deal["lead_id"],
+        "payload": {"lead_id": deal["lead_id"],
+                    "text": f"Great news — you're approved! Complete the payment here to get started: {link}"},
+    }).execute()
+    try:
+        advance_to(deal["lead_id"], "PAYMENT_SENT", actor="operator")
+    except IllegalTransition:
+        log.warning("could not advance lead %s to PAYMENT_SENT", deal["lead_id"])
+    return {"status": "approved", "payment_link": link}
+
+
+@app.post("/admin/deals/{deal_id}/reject")
+def reject_deal(deal_id: str, x_admin_password: str | None = Header(default=None)):
+    check_admin(x_admin_password)
+    sb = get_supabase()
+    deal = sb.table("deals").select("lead_id").eq("id", deal_id).single().execute().data
+    sb.table("deals").update({"status": "rejected"}).eq("id", deal_id).execute()
+    transition(deal["lead_id"], "NEEDS_HUMAN", actor="operator", reason="deal rejected")
+    return {"status": "rejected"}
+
+
+# ---------- razorpay webhook ----------
+
+@app.post("/webhooks/razorpay")
+async def razorpay_webhook(request: Request, x_razorpay_signature: str | None = Header(default=None)):
+    from src.billing.razorpay import handle_payment_event, verify_webhook
+
+    raw = await request.body()
+    if not verify_webhook(raw, x_razorpay_signature or ""):
+        raise HTTPException(status_code=400, detail="bad signature")
+    payload = await request.json()
+    if payload.get("event") != "payment_link.paid":
+        return {"status": "ignored"}
+    result = handle_payment_event(payload)
+    if result == "ok":
+        entity = payload["payload"]["payment_link"]["entity"]
+        deal = get_supabase().table("deals").select("lead_id").eq("id", entity["reference_id"]).single().execute().data
+        try:
+            advance_to(deal["lead_id"], "PAID", actor="system")
+        except IllegalTransition:
+            log.warning("could not advance lead %s to PAID", deal["lead_id"])
+    return {"status": result}
