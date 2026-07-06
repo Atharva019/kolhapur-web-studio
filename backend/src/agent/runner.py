@@ -64,6 +64,10 @@ def get_conversation(lead_id: str) -> dict:
 def run_agent(lead_id: str, incoming_text: str) -> str:
     """Process one inbound client message, return the agent's reply."""
     sb = get_supabase()
+    lead = sb.table("leads").select("status,city,language").eq("id", lead_id).single().execute().data
+    if lead["status"] == "OPTED_OUT":
+        # suppressed: no LLM call, nothing stored — the conversation is over
+        return "This contact has opted out. No further messages will be sent. / आपण नको म्हटले आहे, आम्ही पुन्हा संपर्क करणार नाही."
     conv = get_conversation(lead_id)
     history: list[dict] = conv["messages"] or []
     history.append({"role": "user", "content": incoming_text})
@@ -73,7 +77,6 @@ def run_agent(lead_id: str, incoming_text: str) -> str:
         t.flag_human(lead_id, f"token budget exceeded ({budget})")
         reply = HANDOFF_MESSAGE
     else:
-        lead = sb.table("leads").select("city,language").eq("id", lead_id).single().execute().data
         agent = create_agent(
             model=get_llm(),
             tools=make_tools(lead_id),

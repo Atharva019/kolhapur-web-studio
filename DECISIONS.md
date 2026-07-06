@@ -28,3 +28,5 @@ Format: DATE | PHASE.TASK | decision | why
 - 2026-07-07: leads.csv gitignored — real business contact data is operational, not code. Importer normalizes compound categories ("Cafe/Bakery" -> "Cafe") and accepts reviews_count alias; audit entity_id left null for preview deploys (uuid column, slug goes in detail).
 - 2026-07-07: Over-allowance block tested on the Growth deal with counter set to allowance instead of creating a Starter fixture — allowance() is package-agnostic, identical code path, saves a fixture + cleanup.
 - 2026-07-07: gemini-2.0-flash free tier = 0 requests on this project (deprecated for free keys?); usable pools: 2.5-flash-lite, 2.5-flash.
+- 2026-07-07: STOP handling stays manual (operator runs opt-out.py) — auto-detecting STOP in relay risks false positives on words like 'stop by'; phase file only requires manual marking.
+- 2026-07-07: OPTED_OUT added to ESCAPES (reachable from any state, terminal) — no DB migration needed, leads.status is unconstrained text.

@@ -14,13 +14,22 @@ def _truthy(v: str) -> bool:
     return (v or "").strip().lower() in ("1", "true", "yes", "y")
 
 
-def rows_to_leads(rows: list[dict], city: str, language: str) -> tuple[list[dict], list[str]]:
-    """Validate + score CSV rows. Returns (leads to insert, skip reasons)."""
+def rows_to_leads(rows: list[dict], city: str, language: str,
+                  suppressed: set[str] | None = None) -> tuple[list[dict], list[str]]:
+    """Validate + score CSV rows. Returns (leads to insert, skip reasons).
+
+    suppressed: phones (and names, for phoneless leads) of OPTED_OUT leads —
+    re-importing must never resurrect them.
+    """
+    suppressed = suppressed or set()
     leads, skipped = [], []
     for i, row in enumerate(rows, start=2):  # start=2: header is line 1
         row = {k.strip(): (v or "").strip() for k, v in row.items()}
         if not row.get("name"):
             skipped.append(f"line {i}: missing name")
+            continue
+        if row.get("phone") in suppressed or row["name"] in suppressed:
+            skipped.append(f"line {i}: {row['name']} opted out — suppressed")
             continue
         lead = {
             "name": row["name"],
@@ -57,8 +66,11 @@ def import_csv(path: str) -> None:
             sys.exit(f"leads.csv missing columns: {sorted(missing)}")
         rows = list(reader)
 
+    opted = get_supabase().table("leads").select("name,phone").eq("status", "OPTED_OUT").execute().data
+    suppressed = {o["phone"] or o["name"] for o in opted}
     leads, skipped = rows_to_leads(
-        rows, city=os.getenv("DEFAULT_CITY", "Kolhapur"), language=os.getenv("DEFAULT_LANGUAGE", "mr")
+        rows, city=os.getenv("DEFAULT_CITY", "Kolhapur"), language=os.getenv("DEFAULT_LANGUAGE", "mr"),
+        suppressed=suppressed,
     )
     for reason in skipped:
         print(f"  skip: {reason}")

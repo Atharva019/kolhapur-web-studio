@@ -25,7 +25,7 @@ PIPELINE = [
     "DELIVERED",
     "CLOSED",
 ]
-ESCAPES = ["NEEDS_HUMAN", "DEAD"]
+ESCAPES = ["NEEDS_HUMAN", "DEAD", "OPTED_OUT"]
 STATES = set(PIPELINE) | set(ESCAPES)
 
 TRANSITIONS: dict[str, set[str]] = {
@@ -35,8 +35,9 @@ TRANSITIONS: dict[str, set[str]] = {
 # NEGOTIATING can loop back to a fresh proposal
 TRANSITIONS["NEGOTIATING"].add("PACKAGE_PROPOSED")
 # human reviews a flag and routes the lead anywhere in the pipeline (or kills it)
-TRANSITIONS["NEEDS_HUMAN"] = set(PIPELINE) | {"DEAD"}
+TRANSITIONS["NEEDS_HUMAN"] = set(PIPELINE) | {"DEAD", "OPTED_OUT"}
 TRANSITIONS["DEAD"] = set()  # terminal
+TRANSITIONS["OPTED_OUT"] = set()  # terminal: legal suppression, never re-contact
 
 
 class IllegalTransition(Exception):
