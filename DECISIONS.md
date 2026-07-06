@@ -16,3 +16,7 @@ Format: DATE | PHASE.TASK | decision | why
 2026-07-06 | 2.4 | agent exception mid-turn → flag_human + handoff message, never a 500 | broken turn must not kill a sale
 2026-07-06 | 2.2 | flag_human idempotent (re-flag = no-op) | agent may flag twice in one turn; matches re-run rule
 2026-07-06 | 2.9 | dev model = gemini-2.5-flash-lite (flash free tier only 20 req/day); adversarial suite gated behind RUN_ADVERSARIAL=1 | live suite is slow + quota-bound
+2026-07-06 | 2.x | Gemini free tier on this project = 20 req/day PER MODEL (flash-lite included, despite docs saying ~1000) | measured via 429 quotaValue; roleplay tests must budget calls
+2026-07-06 | 2.x | Groq free tier = 100k tokens/day rolling; agent turns are ~3-9k tokens each | pace acceptance chats, don't loop them
+2026-07-06 | 2.4 | empty final reply after tool calls (flash-lite quirk) → one nudge re-invoke, then handoff | blank message to a client is worse than a handoff
+2026-07-06 | 2.4 | propose_deal flex docstring now spells out ±1 adjustment semantics | llama read {"pages": 1} as a page count and got server-rejected

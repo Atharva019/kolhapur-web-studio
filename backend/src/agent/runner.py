@@ -37,7 +37,12 @@ def make_tools(lead_id: str) -> list:
 
     @tool
     def propose_deal(tier: str, price: float, flex: dict | None = None) -> str:
-        """Propose a deal: tier name from get_packages, price within its bounds, optional flex like {"pages": 1}."""
+        """Propose a deal: tier name from get_packages, price within its bounds.
+
+        flex is NOT the page count — it is a small ADJUSTMENT relative to the package:
+        {"pages": 1} = one EXTRA page, {"revisions": -1} = one FEWER revision.
+        Allowed values are only -1, 0, 1. Omit flex entirely unless the client asked
+        for a small tweak beyond the standard package."""
         return t.propose_deal(lead_id, tier, price, flex)
 
     @tool
@@ -74,14 +79,26 @@ def run_agent(lead_id: str, incoming_text: str) -> str:
             tools=make_tools(lead_id),
             system_prompt=system_prompt(BRAND, lead["city"], lead["language"]),
         )
+        def _text(msg) -> str:
+            c = msg.content
+            if not isinstance(c, str):  # some providers return content blocks
+                c = " ".join(b.get("text", "") for b in c if isinstance(b, dict))
+            return c
+
         try:
             result = agent.invoke({"messages": [{"role": m["role"], "content": m["content"]} for m in history]})
-            reply = result["messages"][-1].content
-            if not isinstance(reply, str):  # some providers return content blocks
-                reply = " ".join(b.get("text", "") for b in reply if isinstance(b, dict))
+            reply = _text(result["messages"][-1])
+            if not reply.strip():
+                # gemini quirk: occasional empty final message after tool calls — nudge once
+                result = agent.invoke({"messages": result["messages"]
+                                       + [{"role": "user", "content": "Please write your reply to the client now."}]})
+                reply = _text(result["messages"][-1])
         except Exception as exc:
             # fail safe: a broken agent turn becomes a human handoff, never a crash mid-sale
             t.flag_human(lead_id, f"agent error: {type(exc).__name__}")
+            reply = HANDOFF_MESSAGE
+        if not str(reply).strip():  # gemini sometimes returns empty text after tool calls
+            t.flag_human(lead_id, "agent returned empty reply")
             reply = HANDOFF_MESSAGE
 
     history.append({"role": "assistant", "content": reply})
