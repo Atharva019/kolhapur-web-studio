@@ -7,7 +7,6 @@ into WhatsApp Business. Sending stays manual (zero-cost constraint).
 """
 
 import argparse
-import json
 import os
 import re
 import sys
