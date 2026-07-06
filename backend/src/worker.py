@@ -25,9 +25,17 @@ def handle_message_received(event: dict) -> None:
     }).execute()
 
 
+def handle_payment_confirmed(event: dict) -> None:
+    from src.factory.pipeline import deliver  # local import: keeps worker startup light
+
+    deliver(event["payload"]["deal_id"])
+
+
 HANDLERS = {
     "message_received": handle_message_received,
+    "payment_confirmed": handle_payment_confirmed,
     # message_send is consumed by the delivery channel (operator copy-paste for now)
+    # site_deployed is informational (dashboard/ops)
 }
 
 
@@ -35,7 +43,12 @@ def process_event(event: dict) -> None:
     print(f"[worker] event {event['id']} type={event['type']}")
     handler = HANDLERS.get(event["type"])
     if handler:
-        handler(event)
+        try:
+            handler(event)
+        except Exception as exc:
+            # handler owns its own alerting; mark processed so a poison event
+            # can't wedge the queue in a retry loop
+            print(f"[worker] handler failed for {event['id']}: {type(exc).__name__}: {exc}")
 
 
 def poll_once(sb) -> int:
