@@ -26,3 +26,5 @@ Format: DATE | PHASE.TASK | decision | why
 2026-07-06 | 3.6 | failure injection done at deploy step (broken CF token), not "bad asset path" | static builds can't fail on asset URLs (client-side); the failure-path contract (failed status + alert + soft client msg + no crash) is what matters and is fully exercised
 2026-07-06 | 3.6 | worker marks poison events processed after handler failure | a failing build must not wedge the queue in a retry loop; handler owns alerting
 - 2026-07-07: leads.csv gitignored — real business contact data is operational, not code. Importer normalizes compound categories ("Cafe/Bakery" -> "Cafe") and accepts reviews_count alias; audit entity_id left null for preview deploys (uuid column, slug goes in detail).
+- 2026-07-07: Over-allowance block tested on the Growth deal with counter set to allowance instead of creating a Starter fixture — allowance() is package-agnostic, identical code path, saves a fixture + cleanup.
+- 2026-07-07: gemini-2.0-flash free tier = 0 requests on this project (deprecated for free keys?); usable pools: 2.5-flash-lite, 2.5-flash.
