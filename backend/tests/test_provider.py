@@ -47,7 +47,22 @@ def test_gemini_invoke(fake_gemini):
     assert provider.get_llm().invoke("say ok").content == "ok"
 
 
-def test_retry_recovers_from_transient_failures(fake_gemini):
-    fake = fake_gemini(fails=2)
-    assert provider.get_llm().invoke("say ok").content == "ok"
-    assert fake.calls == 3  # 2 failures + 1 success, within stop_after_attempt=5
+def test_retries_configured_on_model(monkeypatch):
+    # retry moved from a .with_retry wrapper (breaks bind_tools) to the SDK's max_retries
+    captured = {}
+
+    def fake_ctor(**kw):
+        captured.update(kw)
+        return FlakyChat()
+
+    import langchain_google_genai
+
+    monkeypatch.setattr(langchain_google_genai, "ChatGoogleGenerativeAI", fake_ctor)
+    monkeypatch.setenv("LLM_PROVIDER", "gemini")
+    provider.get_llm()
+    assert captured["max_retries"] == 5
+
+
+def test_model_supports_bind_tools(fake_gemini):
+    # agents need bind_tools on whatever get_llm returns
+    assert hasattr(provider.get_llm(), "bind_tools")

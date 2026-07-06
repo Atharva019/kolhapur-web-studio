@@ -13,9 +13,29 @@ POLL_INTERVAL_SECONDS = 5
 BATCH_SIZE = 20
 
 
+def handle_message_received(event: dict) -> None:
+    from src.agent.runner import run_agent  # local import: keeps worker startup light
+
+    payload = event["payload"]
+    reply = run_agent(payload["lead_id"], payload["text"])
+    get_supabase().table("events").insert({
+        "type": "message_send",
+        "entity_id": payload["lead_id"],
+        "payload": {"lead_id": payload["lead_id"], "text": reply},
+    }).execute()
+
+
+HANDLERS = {
+    "message_received": handle_message_received,
+    # message_send is consumed by the delivery channel (operator copy-paste for now)
+}
+
+
 def process_event(event: dict) -> None:
-    # ponytail: no real handlers yet; phase 2+ registers them by event type
     print(f"[worker] event {event['id']} type={event['type']}")
+    handler = HANDLERS.get(event["type"])
+    if handler:
+        handler(event)
 
 
 def poll_once(sb) -> int:

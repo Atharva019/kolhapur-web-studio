@@ -11,3 +11,5 @@ Format: DATE | PHASE.TASK | decision | why
 2026-07-06 | 1.7 | leads have no menus/reviews yet: generic per-category menu + clearly-generic placeholder quotes; real data comes from Phase 2 requirements flow | preview only needs to look real
 2026-07-06 | design | reversed system-font decision: 10 Google fonts self-hosted via next/font (bundled into static export, still zero-cost); themes get real type pairs | client sites must not look templated
 2026-07-06 | design | palettes grounded in Kolhapur vernacular (chai/copper, lal rassa/brass, laterite/monsoon, bazaar haldi/peacock); signature elements: dotted menu leaders, typographic monogram hero, per-theme radius | avoid AI-default cream+terracotta look
+2026-07-06 | 2.4 | retry via model max_retries (SDK) instead of .with_retry wrapper | wrapper broke bind_tools for agents
+2026-07-06 | 2.4 | token budget = chars/4 estimate over stored history, no schema change | kill switch only needs order of magnitude

@@ -1,0 +1,85 @@
+"""Agent loop: history from DB, tool-calling agent, token budget kill switch.
+
+Stateless: conversation history lives in conversations.messages (jsonb list of
+{role, content}). Each run rebuilds the agent from scratch.
+"""
+
+import os
+
+from langchain.agents import create_agent
+from langchain_core.tools import tool
+
+import src.agent.tools as t
+from src.agent.state import audit
+from src.db.client import get_supabase
+from src.llm.provider import get_llm
+from src.agent.prompts import system_prompt
+
+BRAND = "Kolhapur Web Studio"
+HANDOFF_MESSAGE = "Thanks! Let me connect you with my teammate who can take this forward. They'll message you here shortly."
+
+
+def estimate_tokens(messages: list[dict]) -> int:
+    # ponytail: chars/4 heuristic, good enough for a kill switch; swap for real usage metadata if it misfires
+    return sum(len(m.get("content") or "") for m in messages) // 4
+
+
+def make_tools(lead_id: str) -> list:
+    @tool
+    def get_packages() -> list[dict]:
+        """List package tiers (name, price range, features) available for this client. The ONLY source of price/feature facts."""
+        return t.get_packages(lead_id)
+
+    @tool
+    def save_requirement(field: str, value: str) -> str:
+        """Save one website requirement you learned (e.g. field='pages', value='4')."""
+        return t.save_requirement(lead_id, field, value)
+
+    @tool
+    def propose_deal(tier: str, price: float, flex: dict | None = None) -> str:
+        """Propose a deal: tier name from get_packages, price within its bounds, optional flex like {"pages": 1}."""
+        return t.propose_deal(lead_id, tier, price, flex)
+
+    @tool
+    def flag_human(reason: str) -> str:
+        """Escalate to a human teammate: unusual requests, budget below all tiers, complaints, anything off-script."""
+        return t.flag_human(lead_id, reason)
+
+    return [get_packages, save_requirement, propose_deal, flag_human]
+
+
+def get_conversation(lead_id: str) -> dict:
+    sb = get_supabase()
+    rows = sb.table("conversations").select("*").eq("lead_id", lead_id).limit(1).execute().data
+    if rows:
+        return rows[0]
+    return sb.table("conversations").insert({"lead_id": lead_id, "messages": []}).execute().data[0]
+
+
+def run_agent(lead_id: str, incoming_text: str) -> str:
+    """Process one inbound client message, return the agent's reply."""
+    sb = get_supabase()
+    conv = get_conversation(lead_id)
+    history: list[dict] = conv["messages"] or []
+    history.append({"role": "user", "content": incoming_text})
+
+    budget = int(os.environ.get("MAX_TOKENS_PER_CONV", "30000"))
+    if estimate_tokens(history) > budget:
+        t.flag_human(lead_id, f"token budget exceeded ({budget})")
+        reply = HANDOFF_MESSAGE
+    else:
+        lead = sb.table("leads").select("city,language").eq("id", lead_id).single().execute().data
+        agent = create_agent(
+            model=get_llm(),
+            tools=make_tools(lead_id),
+            system_prompt=system_prompt(BRAND, lead["city"], lead["language"]),
+        )
+        result = agent.invoke({"messages": [{"role": m["role"], "content": m["content"]} for m in history]})
+        reply = result["messages"][-1].content
+        if not isinstance(reply, str):  # some providers return content blocks
+            reply = " ".join(b.get("text", "") for b in reply if isinstance(b, dict))
+
+    history.append({"role": "assistant", "content": reply})
+    sb.table("conversations").update({"messages": history}).eq("id", conv["id"]).execute()
+    audit("agent", "message_processed", "conversation", conv["id"], {"lead_id": lead_id})
+    return reply
