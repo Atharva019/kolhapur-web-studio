@@ -77,6 +77,7 @@ def propose_deal(lead_id: str, tier: str, price: float, flex: dict | None = None
         "lead_id": lead_id,
         "package_id": pkg["id"],
         "price": price,
+        "flex": flex,
         "status": "proposed",
         "city": lead["city"],
         "region": lead.get("region"),
