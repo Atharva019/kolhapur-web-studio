@@ -99,11 +99,34 @@ def generate(lead_id: str) -> Path:
     return out_dir
 
 
+def deploy_preview(lead_id: str, out_dir: Path) -> str:
+    """Deploy a watermarked preview to CF Pages, tracked with a 30-day expiry."""
+    from datetime import datetime, timedelta, timezone
+
+    from src.factory.deploy import deploy_site
+
+    slug = out_dir.name
+    url = deploy_site(out_dir, f"previews-{slug}")
+    expires = (datetime.now(timezone.utc) + timedelta(days=30)).isoformat()
+    sb = get_supabase()
+    existing = sb.table("sites").select("id").eq("lead_id", lead_id).eq("kind", "preview").limit(1).execute().data
+    row = {"url": url, "status": "deployed", "kind": "preview", "expires_at": expires, "lead_id": lead_id}
+    if existing:
+        sb.table("sites").update(row).eq("id", existing[0]["id"]).execute()
+    else:
+        sb.table("sites").insert(row).execute()
+    return url
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--lead-id", required=True)
+    parser.add_argument("--deploy", action="store_true", help="also deploy to previews-{slug}.pages.dev (30-day expiry)")
     args = parser.parse_args()
     out = generate(args.lead_id)
     rel = out.relative_to(ROOT)
     print(f"\nPreview built: {rel}")
-    print(f"Serve it: python -m http.server 8080 -d {rel}")
+    if args.deploy:
+        print(f"Preview live: {deploy_preview(args.lead_id, out)} (expires in 30 days)")
+    else:
+        print(f"Serve it: python -m http.server 8080 -d {rel}")
