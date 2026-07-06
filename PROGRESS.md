@@ -1,12 +1,12 @@
 # Build Progress
 
 CURRENT PHASE: 3
-CURRENT TASK: acceptance remainder — [HUMAN] migration 0005 paste + 1.3 real leads (all code tasks 3.1-3.8 done)
+CURRENT TASK: acceptance remainder — [HUMAN] finish migration 0005 (deals.revisions_used missing) + mobile eyeball of 3 previews
 STATUS: waiting_on_human
 
 ## Phase log
 - [x] Phase 0 — Scaffold + Database
-- [~] Phase 1 — Leads + Component Library + Templates (code done, design v2 approved; 1.3 [HUMAN] real leads still open)
+- [x] Phase 1 — Leads + Component Library + Templates (1.3 done 2026-07-07: 38 real Kolhapur leads imported)
 - [x] Phase 2 — Agent + Approval Dashboard + Payments (test mode)
 - [ ] Phase 3 — Factory + Deploy + Full Dry Run
 - [ ] Phase 4 — Outreach Kit + Pilot Readiness
@@ -23,3 +23,4 @@ STATUS: waiting_on_human
 - 2026-07-06 (midday): Phase 2 ACCEPTANCE COMPLETE. Migration 0004 applied; Razorpay test keys verified (auth 200). Full roleplay: chat (gemini-2.5-flash) → requirements saved → Growth ₹10,000 proposed via propose_deal → admin API approve → real test payment link (rzp.io) → HMAC-signed webhook simulated → deal/payment/lead all PAID; duplicate webhook idempotent; tampered signature 400. Dashboard verified on 375px viewport (deal card + flex badge + Marathi transcript dialog). Quota reality: Gemini free = 20 req/day PER MODEL on this project; Groq = 100k tokens/day rolling (~70/min refill) — transient-error handoffs during test were resumed via operator NEEDS_HUMAN→pipeline transition (designed path). Moving to Phase 3.
 - 2026-07-06 (afternoon): 3.1 BuildSpec compiler (tier-filtered blocks, TS files as source of truth, 8 tests), 3.2 site copy generator (language-aware single JSON call, deny-list sanity pass, 4 tests), 3.3 assembler (config swap + next build + blocks override in renderer, 2 tests; sites build verified). 121 unit tests green. Stopped at 3.4 [HUMAN]: Cloudflare account + Pages API token in .env. Then 3.5 deployer → 3.6 pipeline wiring → dry run.
 - 2026-07-06 (evening): Phase 3 code COMPLETE (3.1-3.8). LIVE DRY RUN PASSED: pending payment_confirmed event → worker → BuildSpec → live Gemini Marathi copy → next build → wrangler → https://test-cafe-alpha.pages.dev (200, CSS 200), lead PAID→IN_PRODUCTION→REVIEW, delivery msg queued. Failure injection PASSED: broken CF token → sites.status=failed, build_failed audit, lead NEEDS_HUMAN, client got soft "finalizing" msg, worker survived + event processed (no poison loop). 128 unit tests. Cloudflare creds verified (moved out of .env.example AGAIN). Remaining acceptance, human-gated: paste migration 0005 (sites.lead_id/kind/expires_at + deals.revisions_used), then live revision test; 1.3 real leads for the 3-preview-deploys check.
+- 2026-07-07: 1.3 DONE — 38 real Kolhapur leads imported from leads.csv (0 skipped; compound categories normalized, reviews_count alias). 3 real previews DEPLOYED + verified 200 + watermark + correct template: https://previews-coffee-sanskruti.pages.dev (cafe), https://previews-hotel-kandoori.pages.dev (restaurant), https://previews-mirje-s-deck-homestay-family-rooms.pages.dev (resort). Fixed preview-deploy audit crash (slug in uuid entity_id). Migration 0005 HALF-APPLIED: sites columns exist, deals.revisions_used MISSING — revision acceptance test blocked on one ALTER. Remaining: that ALTER + human mobile eyeball of previews.
