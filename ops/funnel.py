@@ -10,23 +10,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "backend"))
 
-from src.agent.state import PIPELINE  # noqa: E402
 from src.db.client import get_supabase  # noqa: E402
-
-STAGES = [  # label → lead has reached at least this pipeline state
-    ("contacted", "CONTACTED"),
-    ("replied", "REPLIED"),
-    ("conversing", "QUALIFYING"),
-    ("proposed", "PACKAGE_PROPOSED"),
-    ("approved", "APPROVED"),
-    ("paid", "PAID"),
-]
-
-
-def funnel_counts(statuses: list[str]) -> list[tuple[str, int]]:
-    idx = {s: i for i, s in enumerate(PIPELINE)}
-    reached = [idx[s] for s in statuses if s in idx]
-    return [(label, sum(1 for r in reached if r >= idx[state])) for label, state in STAGES]
+from src.metrics import STAGES, funnel_counts  # noqa: E402, F401  (math shared with /admin/overview)
 
 
 if __name__ == "__main__":

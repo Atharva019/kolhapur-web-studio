@@ -8,13 +8,14 @@ from pydantic import BaseModel
 
 from src.agent.state import PIPELINE, IllegalTransition, transition
 from src.db.client import get_supabase
+from src.metrics import funnel_counts
 
 app = FastAPI(title="ai-website-agent")
 log = logging.getLogger(__name__)
 
-app.add_middleware(  # dashboard dev server
+app.add_middleware(  # dashboard origins: dev server by default, Pages URL in prod via env
     CORSMiddleware,
-    allow_origins=["http://localhost:3000"],
+    allow_origins=[o.strip() for o in os.environ.get("CORS_ORIGINS", "http://localhost:3000").split(",") if o.strip()],
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -79,6 +80,42 @@ def admin_deals(x_admin_password: str | None = Header(default=None)):
         .data
     )
     return deals
+
+
+@app.get("/admin/overview")
+def admin_overview(x_admin_password: str | None = Header(default=None)):
+    """Everything the Today tab needs in one call: funnel, escalations, outreach queue."""
+    check_admin(x_admin_password)
+    sb = get_supabase()
+    leads = sb.table("leads").select("id, name, phone, status, score, category").execute().data
+    previews = (sb.table("sites").select("lead_id, url")
+                .eq("kind", "preview").eq("status", "deployed").execute().data)
+    preview_urls = {p["lead_id"]: p["url"] for p in previews}
+
+    statuses = [l["status"] for l in leads]
+    queue = sorted((l for l in leads if l["status"] == "COLD"), key=lambda l: l["score"] or 0, reverse=True)[:10]
+    return {
+        "funnel": dict(funnel_counts(statuses)),
+        "escaped": {s: statuses.count(s) for s in ("NEEDS_HUMAN", "DEAD", "OPTED_OUT") if s in statuses},
+        "total": len(leads),
+        "needs_human": [l for l in leads if l["status"] == "NEEDS_HUMAN"],
+        "queue": [{**l, "preview_url": preview_urls.get(l["id"])} for l in queue],
+    }
+
+
+class TransitionIn(BaseModel):
+    to: str
+    reason: str = "operator via dashboard"
+
+
+@app.post("/admin/leads/{lead_id}/transition")
+def admin_transition(lead_id: str, body: TransitionIn, x_admin_password: str | None = Header(default=None)):
+    check_admin(x_admin_password)
+    try:
+        transition(lead_id, body.to, actor="operator", reason=body.reason)
+    except IllegalTransition as exc:
+        raise HTTPException(status_code=409, detail=str(exc))
+    return {"status": body.to}
 
 
 @app.get("/admin/transcript/{lead_id}")

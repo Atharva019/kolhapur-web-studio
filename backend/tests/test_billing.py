@@ -81,3 +81,10 @@ def test_admin_requires_password(monkeypatch):
 def test_admin_rejects_when_password_unset(monkeypatch):
     monkeypatch.delenv("ADMIN_PASSWORD", raising=False)
     assert client.get("/admin/deals", headers={"X-Admin-Password": ""}).status_code == 401
+
+
+def test_overview_and_transition_require_password(monkeypatch):
+    monkeypatch.setenv("ADMIN_PASSWORD", "pw")
+    assert client.get("/admin/overview").status_code == 401
+    assert client.post("/admin/leads/x/transition", json={"to": "CONTACTED"}).status_code == 401
+
