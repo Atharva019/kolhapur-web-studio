@@ -49,3 +49,32 @@ def test_draft_always_carries_opt_out_line():
     assert "STOP" in draft.enforce_rules("Hi, I built you a website preview.")
     already = "Reply STOP to opt out."
     assert draft.enforce_rules(already).count("STOP") == 1
+
+
+def test_llm_chain_primary_then_fallbacks(monkeypatch):
+    from src.agent import runner
+
+    monkeypatch.delenv("LLM_FALLBACKS", raising=False)
+    assert runner.llm_chain() == [None]
+    monkeypatch.setenv("LLM_FALLBACKS", "gemini/gemini-2.5-flash, groq")
+    assert runner.llm_chain() == [None, "gemini/gemini-2.5-flash", "groq"]
+
+
+def test_turn_raises_so_next_pool_gets_tried():
+    import pytest as _pytest
+
+    from src.agent.runner import _turn
+
+    class Fake:
+        def __init__(self, texts):
+            self.texts = list(texts)
+
+        def invoke(self, _):
+            class M:
+                content = self.texts.pop(0)
+            return {"messages": [M()]}
+
+    assert _turn(Fake(["नक्की! उद्या पाठवतो."]), []) == "नक्की! उद्या पाठवतो."
+    assert _turn(Fake(["", "after nudge"]), []) == "after nudge"  # empty once → nudged
+    with _pytest.raises(RuntimeError):
+        _turn(Fake(["", ""]), [])  # empty twice → chain moves on

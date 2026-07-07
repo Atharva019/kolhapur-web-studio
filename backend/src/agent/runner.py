@@ -53,6 +53,33 @@ def make_tools(lead_id: str) -> list:
     return [get_packages, save_requirement, propose_deal, flag_human]
 
 
+def llm_chain() -> list[str | None]:
+    """Model specs to try in order: primary (env defaults), then LLM_FALLBACKS entries."""
+    fallbacks = os.environ.get("LLM_FALLBACKS", "")
+    return [None] + [s.strip() for s in fallbacks.split(",") if s.strip()]
+
+
+def _text(msg) -> str:
+    c = msg.content
+    if not isinstance(c, str):  # some providers return content blocks
+        c = " ".join(b.get("text", "") for b in c if isinstance(b, dict))
+    return c
+
+
+def _turn(agent, history: list[dict]) -> str:
+    """One agent turn; raises if the model errors or won't produce text."""
+    result = agent.invoke({"messages": [{"role": m["role"], "content": m["content"]} for m in history]})
+    reply = _text(result["messages"][-1])
+    if not reply.strip():
+        # gemini quirk: occasional empty final message after tool calls — nudge once
+        result = agent.invoke({"messages": result["messages"]
+                               + [{"role": "user", "content": "Please write your reply to the client now."}]})
+        reply = _text(result["messages"][-1])
+    if not reply.strip():
+        raise RuntimeError("model returned empty reply")  # let the next pool in the chain try
+    return reply
+
+
 def get_conversation(lead_id: str) -> dict:
     sb = get_supabase()
     rows = sb.table("conversations").select("*").eq("lead_id", lead_id).limit(1).execute().data
@@ -77,31 +104,23 @@ def run_agent(lead_id: str, incoming_text: str) -> str:
         t.flag_human(lead_id, f"token budget exceeded ({budget})")
         reply = HANDOFF_MESSAGE
     else:
-        agent = create_agent(
-            model=get_llm(),
-            tools=make_tools(lead_id),
-            system_prompt=system_prompt(BRAND, lead["city"], lead["language"]),
-        )
-        def _text(msg) -> str:
-            c = msg.content
-            if not isinstance(c, str):  # some providers return content blocks
-                c = " ".join(b.get("text", "") for b in c if isinstance(b, dict))
-            return c
-
-        try:
-            result = agent.invoke({"messages": [{"role": m["role"], "content": m["content"]} for m in history]})
-            reply = _text(result["messages"][-1])
-            if not reply.strip():
-                # gemini quirk: occasional empty final message after tool calls — nudge once
-                result = agent.invoke({"messages": result["messages"]
-                                       + [{"role": "user", "content": "Please write your reply to the client now."}]})
-                reply = _text(result["messages"][-1])
-        except Exception as exc:
+        reply, last_exc = "", None
+        for spec in llm_chain():
+            agent = create_agent(
+                model=get_llm(spec),
+                tools=make_tools(lead_id),
+                system_prompt=system_prompt(BRAND, lead["city"], lead["language"]),
+            )
+            try:
+                reply = _turn(agent, history)
+                if spec:  # a fallback pool answered — ops signal for quota monitoring
+                    audit("agent", "llm_fallback", "lead", lead_id, {"spec": spec})
+                break
+            except Exception as exc:
+                last_exc = exc
+        if not str(reply).strip():
             # fail safe: a broken agent turn becomes a human handoff, never a crash mid-sale
-            t.flag_human(lead_id, f"agent error: {type(exc).__name__}")
-            reply = HANDOFF_MESSAGE
-        if not str(reply).strip():  # gemini sometimes returns empty text after tool calls
-            t.flag_human(lead_id, "agent returned empty reply")
+            t.flag_human(lead_id, f"agent error: {type(last_exc).__name__ if last_exc else 'empty reply'}")
             reply = HANDOFF_MESSAGE
 
     history.append({"role": "assistant", "content": reply})

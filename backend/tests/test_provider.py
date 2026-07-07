@@ -66,3 +66,18 @@ def test_retries_configured_on_model(monkeypatch):
 def test_model_supports_bind_tools(fake_gemini):
     # agents need bind_tools on whatever get_llm returns
     assert hasattr(provider.get_llm(), "bind_tools")
+
+
+def test_spec_overrides_provider_and_model(monkeypatch):
+    captured = {}
+
+    def fake_ctor(**kw):
+        captured.update(kw)
+        return FlakyChat()
+
+    import langchain_google_genai
+
+    monkeypatch.setattr(langchain_google_genai, "ChatGoogleGenerativeAI", fake_ctor)
+    monkeypatch.setenv("LLM_PROVIDER", "groq")  # spec must win over env
+    provider.get_llm("gemini/gemini-2.5-flash")
+    assert captured["model"] == "gemini-2.5-flash"
