@@ -31,3 +31,4 @@ Format: DATE | PHASE.TASK | decision | why
 - 2026-07-07: STOP handling stays manual (operator runs opt-out.py) — auto-detecting STOP in relay risks false positives on words like 'stop by'; phase file only requires manual marking.
 - 2026-07-07: OPTED_OUT added to ESCAPES (reachable from any state, terminal) — no DB migration needed, leads.status is unconstrained text.
 - 2026-07-07: LLM fallback chain (LLM_FALLBACKS env, runner turn loop) — adversarial suite costs ~25 req, more than one Gemini 20/day pool, so single-pool preflight could never GO; .with_fallbacks() rejected (breaks bind_tools like .with_retry). Fallback use audited as llm_fallback.
+- 2026-07-07: dashboard stores admin password in localStorage (operator's own phone, PWA relaunch convenience; no third-party scripts, static export). Revisit with real sessions post-revenue.
