@@ -117,6 +117,19 @@
   --sidebar-ring: oklch(0.556 0 0);
 }
 
+/* Kolhapur Web Studio brand: leather red primary, everything else stays quiet zinc */
+:root {
+  --primary: oklch(0.45 0.13 27);
+  --primary-foreground: oklch(0.985 0.01 80);
+  --ring: oklch(0.45 0.13 27 / 55%);
+}
+
+.dark {
+  --primary: oklch(0.58 0.14 27);
+  --primary-foreground: oklch(0.13 0.02 27);
+  --ring: oklch(0.58 0.14 27 / 55%);
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;

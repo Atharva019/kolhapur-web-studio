@@ -1,77 +1,94 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Badge } from "@/components/ui/badge";
+import { CheckCircle2, RefreshCw, Sun } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { api, type Deal, type Overview } from "./api";
+import { Approvals } from "./approvals";
+import { Today } from "./today";
 
-const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
-
-type Deal = {
-  id: string;
-  price: number;
-  flex: Record<string, number>;
-  status: string;
-  created_at: string;
-  packages: { name: string; price_min: number; price_max: number; features: Record<string, unknown> };
-  leads: { id: string; name: string; phone: string; status: string };
-};
-type Msg = { role: string; content: string };
+type Tab = "today" | "approvals";
 
 export default function AdminPage() {
   const [password, setPassword] = useState("");
   const [authed, setAuthed] = useState(false);
+  const [tab, setTab] = useState<Tab>("today");
+  const [overview, setOverview] = useState<Overview | null>(null);
   const [deals, setDeals] = useState<Deal[]>([]);
   const [error, setError] = useState("");
-  const [transcript, setTranscript] = useState<Msg[]>([]);
-  const [editPrice, setEditPrice] = useState<Record<string, string>>({});
+  const [busy, setBusy] = useState(false);
 
   const load = useCallback(async (pw: string) => {
-    const r = await fetch(`${API}/admin/deals`, { headers: { "X-Admin-Password": pw } });
-    if (!r.ok) {
-      setError("Wrong password");
-      setAuthed(false);
-      return;
+    setBusy(true);
+    try {
+      const [o, d] = await Promise.all([api("/admin/overview", pw), api("/admin/deals", pw)]);
+      if (!o.ok || !d.ok) {
+        setError(o.status === 401 ? "Wrong password" : "Server error — try refresh");
+        if (o.status === 401) setAuthed(false);
+        return;
+      }
+      setError("");
+      setAuthed(true);
+      localStorage.setItem("admin_pw", pw);
+      setOverview(await o.json());
+      setDeals(await d.json());
+    } catch {
+      setError("Can't reach the server. It may be waking up — try again in a minute.");
+    } finally {
+      setBusy(false);
     }
-    setError("");
-    setAuthed(true);
-    sessionStorage.setItem("admin_pw", pw);
-    setDeals(await r.json());
   }, []);
 
   useEffect(() => {
-    const saved = sessionStorage.getItem("admin_pw");
+    const saved = localStorage.getItem("admin_pw");
     if (saved) {
       setPassword(saved);
       load(saved);
     }
   }, [load]);
 
-  async function act(dealId: string, action: "approve" | "reject") {
-    const body =
-      action === "approve" && editPrice[dealId]
-        ? JSON.stringify({ price: Number(editPrice[dealId]) })
-        : JSON.stringify({});
-    const r = await fetch(`${API}/admin/deals/${dealId}/${action}`, {
+  // refetch when the operator returns to the tab/app
+  useEffect(() => {
+    const onVisible = () => {
+      if (document.visibilityState === "visible" && authed) load(password);
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
+  }, [authed, password, load]);
+
+  async function transitionLead(leadId: string, to: string) {
+    setBusy(true);
+    const r = await api(`/admin/leads/${leadId}/transition`, password, {
       method: "POST",
-      headers: { "Content-Type": "application/json", "X-Admin-Password": password },
-      body,
+      body: JSON.stringify({ to }),
     });
-    if (!r.ok) setError(`${action} failed`);
-    load(password);
+    if (!r.ok) setError(`Could not update lead (${r.status})`);
+    await load(password);
   }
 
-  async function showTranscript(leadId: string) {
-    const r = await fetch(`${API}/admin/transcript/${leadId}`, { headers: { "X-Admin-Password": password } });
-    setTranscript(r.ok ? (await r.json()).messages : []);
+  async function act(dealId: string, action: "approve" | "reject", price?: number) {
+    setBusy(true);
+    const r = await api(`/admin/deals/${dealId}/${action}`, password, {
+      method: "POST",
+      body: JSON.stringify(price !== undefined ? { price } : {}),
+    });
+    if (!r.ok) setError(`${action} failed`);
+    await load(password);
   }
 
   if (!authed) {
     return (
-      <main className="mx-auto max-w-sm p-8">
-        <h1 className="pb-4 text-xl font-semibold">Approval dashboard</h1>
+      <main className="mx-auto flex min-h-dvh w-full max-w-sm flex-col justify-center p-8">
+        <div className="flex items-center gap-3 pb-6">
+          <span className="flex size-11 items-center justify-center rounded-xl bg-primary text-xl font-extrabold text-primary-foreground">
+            क
+          </span>
+          <div>
+            <h1 className="text-lg font-extrabold leading-tight">Kolhapur Web Studio</h1>
+            <p className="text-xs text-muted-foreground">operator dashboard</p>
+          </div>
+        </div>
         <form
           className="space-y-3"
           onSubmit={(e) => {
@@ -80,88 +97,67 @@ export default function AdminPage() {
           }}
         >
           <Input
+            className="h-12"
             type="password"
             placeholder="Admin password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
           />
-          <Button type="submit" className="w-full">
+          <Button type="submit" className="h-12 w-full" disabled={busy}>
             Enter
           </Button>
-          {error && <p className="text-sm text-red-600">{error}</p>}
+          {error && <p className="text-sm text-destructive">{error}</p>}
         </form>
       </main>
     );
   }
 
+  const needsCount = overview?.needs_human.length ?? 0;
+
   return (
-    <main className="mx-auto max-w-3xl space-y-4 p-4 sm:p-8">
-      <div className="flex items-center justify-between">
-        <h1 className="text-xl font-semibold">Pending deals</h1>
-        <Button variant="outline" onClick={() => load(password)}>
-          Refresh
+    <div className="mx-auto flex min-h-dvh w-full max-w-2xl flex-col">
+      <header className="sticky top-0 z-10 flex items-center gap-3 border-b bg-background/90 px-4 py-3 backdrop-blur">
+        <span className="flex size-8 items-center justify-center rounded-lg bg-primary text-sm font-extrabold text-primary-foreground">
+          क
+        </span>
+        <h1 className="flex-1 truncate font-extrabold">Kolhapur Web Studio</h1>
+        <Button variant="ghost" size="icon" className="size-11" aria-label="Refresh" disabled={busy} onClick={() => load(password)}>
+          <RefreshCw className={busy ? "animate-spin" : ""} />
         </Button>
-      </div>
-      {error && <p className="text-sm text-red-600">{error}</p>}
-      {deals.length === 0 && <p className="text-sm text-muted-foreground">Nothing waiting for approval.</p>}
-      {deals.map((d) => {
-        const hasFlex = d.flex && Object.keys(d.flex).length > 0;
-        const outOfBounds = d.price < d.packages.price_min || d.price > d.packages.price_max;
-        return (
-          <Card key={d.id}>
-            <CardHeader>
-              <CardTitle className="flex flex-wrap items-center gap-2 text-base">
-                {d.leads.name}
-                <Badge variant="secondary">{d.packages.name}</Badge>
-                <Badge variant={outOfBounds ? "destructive" : "outline"}>₹{d.price}</Badge>
-                {hasFlex && <Badge variant="destructive">flex: {JSON.stringify(d.flex)}</Badge>}
-                {d.leads.status === "NEEDS_HUMAN" && <Badge variant="destructive">NEEDS_HUMAN</Badge>}
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-3">
-              <p className="text-sm text-muted-foreground">
-                Tier range ₹{d.packages.price_min}–₹{d.packages.price_max} · {d.leads.phone} ·{" "}
-                {new Date(d.created_at).toLocaleString()}
-              </p>
-              <div className="flex flex-wrap items-center gap-2">
-                <Dialog>
-                  <DialogTrigger
-                    render={<Button variant="outline" />}
-                    onClick={() => showTranscript(d.leads.id)}
-                  >
-                    Transcript
-                  </DialogTrigger>
-                  <DialogContent className="max-h-[80vh] overflow-y-auto">
-                    <DialogHeader>
-                      <DialogTitle>{d.leads.name}</DialogTitle>
-                    </DialogHeader>
-                    <div className="space-y-2">
-                      {transcript.map((m, i) => (
-                        <p key={i} className="text-sm">
-                          <span className="font-semibold">{m.role === "user" ? "client" : "agent"}:</span>{" "}
-                          <span className="whitespace-pre-wrap">{m.content}</span>
-                        </p>
-                      ))}
-                      {transcript.length === 0 && <p className="text-sm text-muted-foreground">No messages.</p>}
-                    </div>
-                  </DialogContent>
-                </Dialog>
-                <Input
-                  className="w-28"
-                  type="number"
-                  placeholder={`₹${d.price}`}
-                  value={editPrice[d.id] ?? ""}
-                  onChange={(e) => setEditPrice({ ...editPrice, [d.id]: e.target.value })}
-                />
-                <Button onClick={() => act(d.id, "approve")}>Approve</Button>
-                <Button variant="destructive" onClick={() => act(d.id, "reject")}>
-                  Reject
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
-        );
-      })}
-    </main>
+      </header>
+
+      <main className="flex-1 space-y-4 p-4 pb-24">
+        {error && <p className="rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">{error}</p>}
+        {tab === "today" && overview && <Today overview={overview} busy={busy} onTransition={transitionLead} />}
+        {tab === "approvals" && <Approvals deals={deals} password={password} busy={busy} onAct={act} />}
+      </main>
+
+      <nav className="fixed inset-x-0 bottom-0 z-10 border-t bg-background/95 backdrop-blur">
+        <div className="mx-auto flex max-w-2xl pb-[env(safe-area-inset-bottom)]">
+          {(
+            [
+              { id: "today", label: "Today", icon: Sun, badge: needsCount },
+              { id: "approvals", label: "Approvals", icon: CheckCircle2, badge: deals.length },
+            ] as const
+          ).map(({ id, label, icon: Icon, badge }) => (
+            <button
+              key={id}
+              onClick={() => setTab(id)}
+              className={`relative flex h-16 flex-1 flex-col items-center justify-center gap-1 text-xs font-semibold ${
+                tab === id ? "text-primary" : "text-muted-foreground"
+              }`}
+            >
+              <Icon className="size-5" />
+              {label}
+              {badge > 0 && (
+                <span className="absolute right-[calc(50%-2.2rem)] top-2 flex size-5 items-center justify-center rounded-full bg-primary text-[10px] font-bold text-primary-foreground tabular-nums">
+                  {badge}
+                </span>
+              )}
+            </button>
+          ))}
+        </div>
+      </nav>
+    </div>
   );
 }

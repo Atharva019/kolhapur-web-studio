@@ -1,5 +1,11 @@
-import { redirect } from "next/navigation";
+"use client";
 
+import { useEffect } from "react";
+import { useRouter } from "next/navigation";
+
+// static export can't serve HTTP redirects — hop to /admin on the client
 export default function Home() {
-  redirect("/admin");
+  const router = useRouter();
+  useEffect(() => router.replace("/admin"), [router]);
+  return null;
 }

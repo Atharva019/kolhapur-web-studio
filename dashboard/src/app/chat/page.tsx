@@ -1,6 +1,7 @@
 "use client";
 
-import { use, useRef, useState } from "react";
+import { Suspense, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
@@ -8,12 +9,16 @@ const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
 type Msg = { role: "user" | "assistant"; content: string };
 
-export default function ChatPage({ params }: { params: Promise<{ leadId: string }> }) {
-  const { leadId } = use(params);
+function Chat() {
+  const leadId = useSearchParams().get("lead");
   const [messages, setMessages] = useState<Msg[]>([]);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const bottom = useRef<HTMLDivElement>(null);
+
+  if (!leadId) {
+    return <p className="p-8 text-sm text-muted-foreground">Missing lead — open this page from your invite link.</p>;
+  }
 
   async function send() {
     const outgoing = text.trim();
@@ -38,7 +43,7 @@ export default function ChatPage({ params }: { params: Promise<{ leadId: string 
   }
 
   return (
-    <main className="mx-auto flex h-dvh max-w-lg flex-col p-4">
+    <main className="mx-auto flex h-dvh w-full max-w-lg flex-col p-4">
       <h1 className="pb-3 text-lg font-semibold">Chat with us</h1>
       <div className="flex-1 space-y-3 overflow-y-auto rounded-lg border p-4">
         {messages.length === 0 && (
@@ -71,5 +76,14 @@ export default function ChatPage({ params }: { params: Promise<{ leadId: string 
         </Button>
       </form>
     </main>
+  );
+}
+
+// useSearchParams needs a Suspense boundary under static export
+export default function ChatPage() {
+  return (
+    <Suspense>
+      <Chat />
+    </Suspense>
   );
 }
