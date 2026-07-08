@@ -1,6 +1,7 @@
-"""LLM copy generation. One JSON call per site (keep free-tier token use low).
+"""Site copy: zero-token bank for previews, one LLM JSON call for paid builds.
 
-generate_copy: legacy preview path (tagline + about, English).
+bank_copy: previews — per-category templates with the business details
+substituted. No LLM call; LLM copy is reserved for sites someone paid for.
 generate_site_copy: task 3.2 — fills a BuildSpec's copy_slots in the lead's
 language, with a claims/profanity sanity pass; any bad or missing slot falls
 back to safe generic copy.
@@ -10,11 +11,6 @@ import json
 import re
 
 from src.llm.provider import get_llm
-
-PROMPT = """You write website copy for small local businesses in Kolhapur, India.
-Business: {name} ({category}), address: {address}.
-Return ONLY a JSON object: {{"tagline": "<max 12 words, warm, specific>", "about": "<2-3 sentences>"}}
-Write in English."""
 
 LANG_NAMES = {"mr": "Marathi (Devanagari script)", "hi": "Hindi (Devanagari script)", "en": "English"}
 
@@ -62,18 +58,29 @@ def _extract_json(raw: str) -> dict:
     return json.loads(match.group(0) if match else raw)
 
 
-def generate_copy(name: str, category: str | None, address: str | None) -> dict:
-    """Returns {tagline, about}. Falls back to generic copy if the LLM output is unusable."""
-    try:
-        raw = get_llm().invoke(
-            PROMPT.format(name=name, category=category or "local business", address=address or "Kolhapur")
-        ).content
-        data = _extract_json(raw)
-        if data.get("tagline") and data.get("about"):
-            return {"tagline": str(data["tagline"]), "about": str(data["about"])}
-    except Exception:
-        pass
-    return dict(FALLBACK)
+# ponytail: one English template per category; hash-picked variants if previews look samey
+COPY_BANK = {
+    "cafe": {
+        "tagline": "Fresh brews and homely bites at {name}.",
+        "about": "{name} is a neighbourhood cafe at {address}. Drop in for a coffee and a bite, or message us on WhatsApp.",
+    },
+    "restaurant": {
+        "tagline": "Authentic Kolhapuri flavours, served fresh at {name}.",
+        "about": "{name} serves hearty, home-style food at {address}. Walk in any time or message us on WhatsApp to book a table.",
+    },
+    "resort": {
+        "tagline": "Your peaceful getaway — stay at {name}.",
+        "about": "{name} offers comfortable rooms and warm hospitality at {address}. Message us on WhatsApp to check availability.",
+    },
+}
+
+
+def bank_copy(name: str, category: str | None, address: str | None) -> dict:
+    """Zero-token preview copy: category template with the business details filled in."""
+    template = COPY_BANK.get((category or "").strip().lower())
+    if not template:
+        return {"tagline": f"{name} — quality and care, right in your neighbourhood.", "about": FALLBACK["about"]}
+    return {k: v.format(name=name, address=address or "Kolhapur") for k, v in template.items()}
 
 
 def generate_site_copy(spec) -> dict:

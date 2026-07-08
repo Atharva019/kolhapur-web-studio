@@ -103,6 +103,45 @@ def admin_overview(x_admin_password: str | None = Header(default=None)):
     }
 
 
+@app.get("/admin/leads")
+def admin_leads(x_admin_password: str | None = Header(default=None)):
+    """Every non-COLD lead with its preview site + deal/payment state. 3 queries, merged here."""
+    check_admin(x_admin_password)
+    sb = get_supabase()
+    leads = (sb.table("leads").select("id, name, phone, status, score, category")
+             .neq("status", "COLD").order("updated_at", desc=True).execute().data)
+    previews = {s["lead_id"]: {"status": s["status"], "url": s["url"]}
+                for s in sb.table("sites").select("lead_id, status, url").eq("kind", "preview").execute().data}
+    deals = {}
+    for d in (sb.table("deals").select("id, lead_id, price, status, payments(status)")
+              .neq("status", "rejected").execute().data):
+        pay_statuses = [p["status"] for p in d.get("payments") or []]
+        deals[d["lead_id"]] = {
+            "id": d["id"], "price": d["price"], "status": d["status"],
+            "payment_status": "paid" if "paid" in pay_statuses else (pay_statuses[0] if pay_statuses else None),
+        }
+    return [{**l, "preview": previews.get(l["id"]), "deal": deals.get(l["id"])} for l in leads]
+
+
+@app.post("/admin/leads/{lead_id}/preview")
+def request_preview(lead_id: str, x_admin_password: str | None = Header(default=None)):
+    """Queue a preview build for the local worker (Render can't run Node/wrangler)."""
+    check_admin(x_admin_password)
+    from src.agent.state import audit
+    from src.factory.preview import upsert_preview_site
+
+    sb = get_supabase()
+    pending = (sb.table("events").select("id").eq("type", "preview_requested")
+               .eq("entity_id", lead_id).is_("processed_at", "null").limit(1).execute().data)
+    if not pending:  # ponytail: check-then-insert; double-tap worst case = one wasted idempotent rebuild
+        upsert_preview_site(lead_id, {"status": "pending"})
+        sb.table("events").insert({
+            "type": "preview_requested", "entity_id": lead_id, "payload": {"lead_id": lead_id},
+        }).execute()
+        audit("operator", "preview_requested", "lead", lead_id, {})
+    return {"status": "queued"}
+
+
 class TransitionIn(BaseModel):
     to: str
     reason: str = "operator via dashboard"

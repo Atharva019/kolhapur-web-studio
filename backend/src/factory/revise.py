@@ -87,9 +87,15 @@ def revise(deal_id: str, changes: str) -> str:
         sb.table("requirements").insert({"lead_id": lead["id"], "data": requirements}).execute()
 
     spec = compile_spec(lead, requirements, deal["packages"]["name"])
-    copy = {**generate_site_copy(spec), **edits["copy"]}
+    site_rows = sb.table("sites").select("id, config").eq("deal_id", deal_id).limit(1).execute().data
+    stored = ((site_rows[0].get("config") or {}).get("copy")) if site_rows else None
+    # ponytail: one-time generate_site_copy backfill for sites delivered before copy storage
+    base_copy = stored if stored else generate_site_copy(spec)
+    copy = {**base_copy, **edits["copy"]}
     out_dir = assemble(spec, copy)
     url = deploy_site(out_dir, spec.slug, deal_id)
+    if site_rows:  # persist merged copy so the next revision reuses it too
+        sb.table("sites").update({"config": {**spec.model_dump(), "copy": copy}}).eq("id", site_rows[0]["id"]).execute()
 
     sb.table("deals").update({"revisions_used": deal["revisions_used"] + 1}).eq("id", deal_id).execute()
     audit("ops", "revision_applied", "deal", deal_id,

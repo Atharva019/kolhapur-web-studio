@@ -1,7 +1,6 @@
-import json
-from unittest.mock import MagicMock, patch
+from unittest.mock import patch
 
-from src.factory.copy import FALLBACK, generate_copy
+from src.factory.copy import COPY_BANK, FALLBACK, bank_copy
 from src.factory.themes import THEME_POOLS, pick_theme
 
 
@@ -25,32 +24,24 @@ def test_pick_theme_unknown_category_falls_back():
     assert pick_theme(None, "X") in ("modern-minimal", "vibrant", "cafe-warm")
 
 
-def _mock_llm(content: str) -> MagicMock:
-    llm = MagicMock()
-    llm.invoke.return_value.content = content
-    return llm
+def test_bank_copy_substitutes_business_details():
+    copy = bank_copy("Cafe Sagar", "cafe", "Rankala Road")
+    assert "Cafe Sagar" in copy["tagline"]
+    assert "Rankala Road" in copy["about"]
 
 
-def test_generate_copy_parses_json():
-    raw = json.dumps({"tagline": "Best misal in town", "about": "We serve misal."})
-    with patch("src.factory.copy.get_llm", return_value=_mock_llm(raw)):
-        copy = generate_copy("Cafe X", "cafe", "Kolhapur")
-    assert copy == {"tagline": "Best misal in town", "about": "We serve misal."}
+def test_bank_copy_covers_every_category():
+    for category in COPY_BANK:
+        copy = bank_copy("Test Biz", category, None)
+        assert "Test Biz" in copy["tagline"] and copy["about"]
 
 
-def test_generate_copy_strips_markdown_fences():
-    raw = '```json\n{"tagline": "T", "about": "A"}\n```'
-    with patch("src.factory.copy.get_llm", return_value=_mock_llm(raw)):
-        assert generate_copy("Cafe X", "cafe", None) == {"tagline": "T", "about": "A"}
+def test_bank_copy_unknown_category_falls_back():
+    copy = bank_copy("Odd Shop", "gym", None)
+    assert "Odd Shop" in copy["tagline"]
+    assert copy["about"] == FALLBACK["about"]
 
 
-def test_generate_copy_falls_back_on_garbage():
-    with patch("src.factory.copy.get_llm", return_value=_mock_llm("not json at all")):
-        assert generate_copy("Cafe X", "cafe", None) == FALLBACK
-
-
-def test_generate_copy_falls_back_on_llm_error():
-    llm = MagicMock()
-    llm.invoke.side_effect = RuntimeError("rate limited")
-    with patch("src.factory.copy.get_llm", return_value=llm):
-        assert generate_copy("Cafe X", "cafe", None) == FALLBACK
+def test_bank_copy_never_touches_llm():
+    with patch("src.factory.copy.get_llm", side_effect=AssertionError("LLM called for a preview")):
+        bank_copy("Cafe X", "cafe", "Kolhapur")

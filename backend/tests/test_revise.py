@@ -51,3 +51,61 @@ def test_over_allowance_blocked_before_any_work(get_sb):
     get_sb.return_value = sb
     with pytest.raises(RevisionError, match="allowance used up"):
         revise("deal-1", "change everything")
+
+
+def _revision_sb(site_rows):
+    sb = MagicMock()
+
+    def table(name):
+        t = MagicMock()
+        if name == "deals":
+            t.select.return_value.eq.return_value.single.return_value.execute.return_value.data = {
+                **_deal(revisions=2, used=0), "leads": {"id": "lead-1"}}
+        elif name == "requirements":
+            t.select.return_value.eq.return_value.limit.return_value.execute.return_value.data = [
+                {"id": "r1", "data": {}}]
+        elif name == "sites":
+            t.select.return_value.eq.return_value.limit.return_value.execute.return_value.data = site_rows
+        return t
+
+    sb.table.side_effect = table
+    return sb
+
+
+@patch("src.factory.revise.audit")
+@patch("src.factory.revise.deploy_site", return_value="https://cafe-x.pages.dev")
+@patch("src.factory.revise.assemble")
+@patch("src.factory.revise.compile_spec")
+@patch("src.factory.revise.generate_site_copy")
+@patch("src.factory.revise.get_supabase")
+def test_revision_reuses_stored_copy_one_llm_call(get_sb, gen_copy, compile_s, assemble, deploy, audit_):
+    from src.factory.revise import revise
+
+    get_sb.return_value = _revision_sb(
+        [{"id": "s1", "config": {"copy": {"tagline": "Old T", "about": "Old A"}}}])
+    compile_s.return_value.slug = "cafe-x"
+    compile_s.return_value.model_dump.return_value = {}
+    llm = _llm('{"copy": {"tagline": "New T"}}')
+    with patch("src.factory.revise.get_llm", return_value=llm):
+        revise("deal-1", "new tagline please")
+    gen_copy.assert_not_called()             # stored copy reused — no regeneration
+    assert llm.invoke.call_count == 1        # map_changes is the only LLM call
+    assert assemble.call_args[0][1] == {"tagline": "New T", "about": "Old A"}
+
+
+@patch("src.factory.revise.audit")
+@patch("src.factory.revise.deploy_site", return_value="https://cafe-x.pages.dev")
+@patch("src.factory.revise.assemble")
+@patch("src.factory.revise.compile_spec")
+@patch("src.factory.revise.generate_site_copy", return_value={"tagline": "Gen T", "about": "Gen A"})
+@patch("src.factory.revise.get_supabase")
+def test_revision_backfills_when_no_stored_copy(get_sb, gen_copy, compile_s, assemble, deploy, audit_):
+    from src.factory.revise import revise
+
+    get_sb.return_value = _revision_sb([])  # site delivered before copy storage existed
+    compile_s.return_value.slug = "cafe-x"
+    compile_s.return_value.model_dump.return_value = {}
+    with patch("src.factory.revise.get_llm", return_value=_llm('{"copy": {"tagline": "New T"}}')):
+        revise("deal-1", "new tagline please")
+    gen_copy.assert_called_once()
+    assert assemble.call_args[0][1] == {"tagline": "New T", "about": "Gen A"}

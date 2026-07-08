@@ -42,8 +42,10 @@ def deliver(deal_id: str) -> str:
     requirements = req_rows[0]["data"] if req_rows else {}
 
     spec = compile_spec(lead, requirements, deal["packages"]["name"])
+    copy = generate_site_copy(spec)  # falls back to safe generic copy on LLM failure
     existing = sb.table("sites").select("id").eq("deal_id", deal_id).limit(1).execute().data
-    site_row = {"template": spec.template, "config": spec.model_dump(), "status": "building"}
+    # copy stored alongside the spec so revisions can reuse it (no regeneration)
+    site_row = {"template": spec.template, "config": {**spec.model_dump(), "copy": copy}, "status": "building"}
     if existing:
         sb.table("sites").update(site_row).eq("id", existing[0]["id"]).execute()
     else:
@@ -51,7 +53,6 @@ def deliver(deal_id: str) -> str:
 
     _advance(lead["id"], "IN_PRODUCTION")
     try:
-        copy = generate_site_copy(spec)  # falls back to safe generic copy on LLM failure
         out_dir = assemble(spec, copy)
         url = deploy_site(out_dir, spec.slug, deal_id)
     except Exception as exc:

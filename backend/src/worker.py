@@ -31,9 +31,16 @@ def handle_payment_confirmed(event: dict) -> None:
     deliver(event["payload"]["deal_id"])
 
 
+def handle_preview_requested(event: dict) -> None:
+    from src.factory.preview import run_preview  # local import: keeps worker startup light
+
+    run_preview(event["entity_id"])
+
+
 HANDLERS = {
     "message_received": handle_message_received,
     "payment_confirmed": handle_payment_confirmed,
+    "preview_requested": handle_preview_requested,
     # message_send is consumed by the delivery channel (operator copy-paste for now)
     # site_deployed is informational (dashboard/ops)
 }

@@ -28,6 +28,11 @@ export type Deal = {
   leads: { id: string; name: string; phone: string; status: string };
 };
 
+export type LeadRow = Lead & {
+  preview: { status: "pending" | "building" | "deployed" | "failed"; url: string | null } | null;
+  deal: { id: string; price: number; status: string; payment_status: string | null } | null;
+};
+
 export type Msg = { role: string; content: string };
 
 export function api(path: string, password: string, init: RequestInit = {}) {
