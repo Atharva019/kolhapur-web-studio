@@ -43,6 +43,32 @@ offer it as "a simpler version of the same design" and let the agent propose the
 
 ---
 
+## 2b. What to quote per client (all inside Premium ₹18,000–30,000)
+
+| Client | Open at | Floor | Why |
+|--------|---------|-------|-----|
+| Palash Fine Dine & Spirit | ₹30,000 | ₹25,000 | Biggest of the four: spirits + banquet hall; one banquet booking pays for the site |
+| Patlacha Wada | ₹25,000 | ₹20,000 | Heritage brand worth protecting — "website as premium as your thali" |
+| Amai Experience | ₹20,000 | ₹18,000 | Smaller operation; value story = converting IG followers into orders |
+| Kathaa Art Studio & Book Café | ₹20,000 | ₹18,000 | Most price-sensitive; workshop/event bookings justify premium |
+
+Rules:
+- Never open with the range — quote ONE number with the scope attached (pages, booking
+  form, animations, domain, revisions, hosting, ~10 days).
+- Concede scope before price: "at ₹22,000 I can do 5 pages and 2 revision rounds" —
+  never a bare discount.
+- ₹18,000 is the hard Premium floor. Below that switch tiers: "simpler version of the
+  same design, 4–6 pages, no animations — ₹12,000–15,000" (Growth).
+- 50% advance to start, 50% on delivery (two payment links).
+- To close a stubborn client, hold price and add value instead: one extra revision
+  round or 6 months hosting.
+
+⚠️ BEFORE the first real payment: Razorpay is in TEST MODE. Run the test→live
+checklist in OPERATOR.md (KYC + live keys, domain, legal pages, LLM_PROVIDER=claude,
+then RUN_ADVERSARIAL=1 preflight → GO). Never send a live payment link before that.
+
+---
+
 ## 3. Day-3 follow-up (no reply)
 
 > Hello, Atharva here from Kolhapur Web Studio. Did you get a chance to open the website I designed for {Business Name}? {preview link} — it takes 30 seconds on your phone. If anything feels off — colours, wording, layout — tell me and I'll change it before we go further. No charge for the preview.
