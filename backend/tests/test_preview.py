@@ -27,6 +27,19 @@ def test_build_config_unknown_category_falls_back_to_cafe():
     assert build_config({**LEAD, "category": "gym"})["category"] == "cafe"
 
 
+def test_build_config_premium_sets_theme_and_blocks():
+    from src.factory.preview import PREMIUM_BLOCKS
+
+    config = build_config(LEAD, premium=True)
+    assert config["theme"] == "premium-heirloom"
+    assert config["blocks"] == PREMIUM_BLOCKS
+    assert config["blocks"][0] == "hero-premium"
+    # non-premium stays on the category pool with no block override
+    default = build_config(LEAD)
+    assert "blocks" not in default
+    assert default["theme"] != "premium-heirloom"
+
+
 @patch("src.factory.preview.audit")
 @patch("src.factory.preview.upsert_preview_site")
 @patch("src.factory.preview.build_preview", side_effect=RuntimeError("next build failed"))

@@ -83,3 +83,39 @@ export function HeroBanner({ slots }: { slots: Slots }) {
     </section>
   );
 }
+
+// Premium tier: full-viewport hero inside a thin brass "durbar frame" — the
+// signature of the heirloom look. Royal-invitation register, not a web banner.
+export function HeroPremium({ slots }: { slots: Slots }) {
+  return (
+    <section className="relative flex min-h-svh flex-col items-center justify-center bg-[var(--c-bg)] px-6 text-center">
+      <div aria-hidden className="pointer-events-none absolute inset-3 border border-[var(--c-primary)]/40 sm:inset-5" />
+      <div aria-hidden className="pointer-events-none absolute inset-5 border border-[var(--c-primary)]/20 sm:inset-7" />
+      <div className="rise flex flex-col items-center">
+        <p className="text-xs font-semibold tracking-[0.5em] text-[var(--c-primary)]">{area(slots)}</p>
+        <div aria-hidden className="mt-8 flex items-center gap-3">
+          <span className="h-px w-12 bg-[var(--c-primary)]/50" />
+          <span className="h-1.5 w-1.5 rotate-45 bg-[var(--c-primary)]" />
+          <span className="h-px w-12 bg-[var(--c-primary)]/50" />
+        </div>
+        <h1 className="mt-8 max-w-4xl font-[family-name:var(--font-head)] text-[clamp(3rem,10vw,7rem)] leading-[1.02] text-[var(--c-fg)]">
+          {slots.business_name}
+        </h1>
+        <p className="mt-6 max-w-lg font-[family-name:var(--font-head)] text-xl italic leading-relaxed text-[var(--c-fg)]/70 sm:text-2xl">
+          {slots.tagline}
+        </p>
+        <div className="mt-12 flex flex-wrap items-center justify-center gap-5">
+          <a
+            href={slots.whatsapp_link}
+            className="border border-[var(--c-primary)] px-9 py-3.5 text-sm font-semibold tracking-[0.15em] text-[var(--c-primary)] transition-colors hover:bg-[var(--c-primary)] hover:text-[var(--c-bg)]"
+          >
+            RESERVE A TABLE
+          </a>
+          <a href={`tel:${slots.phone}`} className="text-sm font-semibold tracking-[0.1em] text-[var(--c-fg)]/80">
+            {slots.phone}
+          </a>
+        </div>
+      </div>
+    </section>
+  );
+}

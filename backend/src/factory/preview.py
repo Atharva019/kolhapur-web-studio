@@ -44,7 +44,12 @@ DEFAULT_MENUS = {
 }
 
 
-def build_config(lead: dict) -> dict:
+# Premium pitch previews: heirloom theme + explicit block sequence (hero-premium is
+# premium-tier; booking-form excluded — its copy says "Book Your Stay", wrong for dining).
+PREMIUM_BLOCKS = ["hero-premium", "menu-grid", "gallery-strip", "testimonials-spotlight", "contact-map", "contact-footer"]
+
+
+def build_config(lead: dict, premium: bool = False) -> dict:
     category = (lead.get("category") or "cafe").strip().lower()
     if category not in DEFAULT_MENUS:
         category = "cafe"
@@ -52,9 +57,9 @@ def build_config(lead: dict) -> dict:
     phone = lead.get("phone") or ""
     digits = re.sub(r"\D", "", phone)
     address = lead.get("address") or f"{lead.get('city', 'Kolhapur')}"
-    return {
+    config = {
         "category": category,
-        "theme": pick_theme(category, lead["name"]),
+        "theme": "premium-heirloom" if premium else pick_theme(category, lead["name"]),
         "preview": True,
         "slots": {
             "business_name": lead["name"],
@@ -69,11 +74,14 @@ def build_config(lead: dict) -> dict:
             "whatsapp_link": f"https://wa.me/{digits}" if digits else "https://wa.me/",
         },
     }
+    if premium:
+        config["blocks"] = PREMIUM_BLOCKS
+    return config
 
 
-def build_preview(lead_id: str) -> Path:
+def build_preview(lead_id: str, premium: bool = False) -> Path:
     lead = get_supabase().table("leads").select("*").eq("id", lead_id).single().execute().data
-    config = build_config(lead)
+    config = build_config(lead, premium=premium)
     slug = slugify(lead["name"])
 
     config_path = SITES / "site.config.json"

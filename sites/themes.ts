@@ -79,4 +79,18 @@ export const themes: Record<string, Theme> = {
       "--font-body": "var(--font-karla)",
     },
   },
+  "premium-heirloom": {
+    vibe: "candlelit wada, aged teak and brass, durbar frame — heirloom luxury",
+    vars: {
+      "--c-bg": "#171310",
+      "--c-fg": "#EFE6D5",
+      "--c-primary": "#B8934E",
+      "--c-accent": "#93402F",
+      "--c-surface": "#211B16",
+      "--c-line": "#3A3128",
+      "--radius": "0px",
+      "--font-head": "var(--font-cormorant)",
+      "--font-body": "var(--font-jost)",
+    },
+  },
 };

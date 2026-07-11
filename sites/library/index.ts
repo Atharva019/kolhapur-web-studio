@@ -1,6 +1,6 @@
 import type { ComponentType } from "react";
 import type { Slots } from "@/types";
-import { HeroCentered, HeroSplit, HeroBanner } from "./blocks/heroes";
+import { HeroCentered, HeroSplit, HeroBanner, HeroPremium } from "./blocks/heroes";
 import { MenuGrid, ServicesList } from "./blocks/menus";
 import { GalleryGrid, GalleryStrip } from "./blocks/galleries";
 import { TestimonialsCards, TestimonialsSpotlight } from "./blocks/testimonials";
@@ -19,6 +19,7 @@ export const library: BlockMeta[] = [
   { id: "hero-centered", type: "hero", tier_min: "starter", tags: ["cafe", "minimal"], component: HeroCentered },
   { id: "hero-split", type: "hero", tier_min: "starter", tags: ["restaurant", "cta"], component: HeroSplit },
   { id: "hero-banner", type: "hero", tier_min: "starter", tags: ["resort", "fullscreen"], component: HeroBanner },
+  { id: "hero-premium", type: "hero", tier_min: "premium", tags: ["fine-dine", "fullscreen", "animated"], component: HeroPremium },
   { id: "menu-grid", type: "menu", tier_min: "starter", tags: ["cafe", "restaurant"], component: MenuGrid },
   { id: "services-list", type: "menu", tier_min: "starter", tags: ["resort", "services"], component: ServicesList },
   { id: "gallery-grid", type: "gallery", tier_min: "growth", tags: ["photos"], component: GalleryGrid },

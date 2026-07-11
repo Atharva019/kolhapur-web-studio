@@ -21,6 +21,20 @@ body {
   to { opacity: 1; transform: none; }
 }
 
+/* Premium tier only: sections below the hero reveal on scroll (IO script in layout).
+   The .js guard keeps content visible if scripts never run. */
+@media (prefers-reduced-motion: no-preference) {
+  body.anim-reveal.js main > section:not(:first-child) {
+    opacity: 0;
+    transform: translateY(24px);
+    transition: opacity 0.8s ease-out, transform 0.8s cubic-bezier(0.2, 0.6, 0.2, 1);
+  }
+  body.anim-reveal.js main > section.in-view {
+    opacity: 1;
+    transform: none;
+  }
+}
+
 /* Dotted price leaders — the vernacular of a printed menu card. */
 .leader {
   display: flex;

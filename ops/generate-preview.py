@@ -19,8 +19,9 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--lead-id", required=True)
     parser.add_argument("--deploy", action="store_true", help="also deploy to previews-{slug}.pages.dev (30-day expiry)")
+    parser.add_argument("--premium", action="store_true", help="premium-heirloom theme + animated premium block sequence")
     args = parser.parse_args()
-    out = build_preview(args.lead_id)
+    out = build_preview(args.lead_id, premium=args.premium)
     rel = out.relative_to(ROOT)
     print(f"\nPreview built: {rel}")
     if args.deploy:
