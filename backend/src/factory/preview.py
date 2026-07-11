@@ -49,7 +49,7 @@ DEFAULT_MENUS = {
 PREMIUM_BLOCKS = ["hero-premium", "menu-grid", "gallery-strip", "testimonials-spotlight", "contact-map", "contact-footer"]
 
 
-def build_config(lead: dict, premium: bool = False) -> dict:
+def build_config(lead: dict, premium: bool = False, theme: str | None = None) -> dict:
     category = (lead.get("category") or "cafe").strip().lower()
     if category not in DEFAULT_MENUS:
         category = "cafe"
@@ -59,7 +59,7 @@ def build_config(lead: dict, premium: bool = False) -> dict:
     address = lead.get("address") or f"{lead.get('city', 'Kolhapur')}"
     config = {
         "category": category,
-        "theme": "premium-heirloom" if premium else pick_theme(category, lead["name"]),
+        "theme": (theme or "premium-heirloom") if premium else pick_theme(category, lead["name"]),
         "preview": True,
         "slots": {
             "business_name": lead["name"],
@@ -79,9 +79,9 @@ def build_config(lead: dict, premium: bool = False) -> dict:
     return config
 
 
-def build_preview(lead_id: str, premium: bool = False) -> Path:
+def build_preview(lead_id: str, premium: bool = False, theme: str | None = None) -> Path:
     lead = get_supabase().table("leads").select("*").eq("id", lead_id).single().execute().data
-    config = build_config(lead, premium=premium)
+    config = build_config(lead, premium=premium, theme=theme)
     slug = slugify(lead["name"])
 
     config_path = SITES / "site.config.json"

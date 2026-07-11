@@ -40,6 +40,13 @@ def test_build_config_premium_sets_theme_and_blocks():
     assert default["theme"] != "premium-heirloom"
 
 
+def test_build_config_premium_theme_override():
+    config = build_config(LEAD, premium=True, theme="premium-patisserie")
+    assert config["theme"] == "premium-patisserie"
+    # theme param is premium-only: ignored without the premium flag
+    assert build_config(LEAD, theme="premium-flame")["theme"] != "premium-flame"
+
+
 @patch("src.factory.preview.audit")
 @patch("src.factory.preview.upsert_preview_site")
 @patch("src.factory.preview.build_preview", side_effect=RuntimeError("next build failed"))

@@ -19,9 +19,13 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--lead-id", required=True)
     parser.add_argument("--deploy", action="store_true", help="also deploy to previews-{slug}.pages.dev (30-day expiry)")
-    parser.add_argument("--premium", action="store_true", help="premium-heirloom theme + animated premium block sequence")
+    parser.add_argument("--premium", action="store_true", help="premium theme + animated premium block sequence")
+    parser.add_argument("--theme", choices=["premium-heirloom", "premium-flame", "premium-patisserie", "premium-manuscript"],
+                        help="which premium theme (default premium-heirloom); pick from the business's real identity")
     args = parser.parse_args()
-    out = build_preview(args.lead_id, premium=args.premium)
+    if args.theme and not args.premium:
+        parser.error("--theme requires --premium")
+    out = build_preview(args.lead_id, premium=args.premium, theme=args.theme)
     rel = out.relative_to(ROOT)
     print(f"\nPreview built: {rel}")
     if args.deploy:

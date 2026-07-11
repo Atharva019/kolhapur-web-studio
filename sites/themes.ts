@@ -93,4 +93,48 @@ export const themes: Record<string, Theme> = {
       "--font-body": "var(--font-jost)",
     },
   },
+  // Premium themes are picked per client (--theme on generate-preview), grounded in
+  // the business itself — never rotated by hash like the standard pool.
+  "premium-flame": {
+    vibe: "palash blossom over a midnight lounge — flame, smoke, whisky amber",
+    vars: {
+      "--c-bg": "#14100E",
+      "--c-fg": "#F3EAE2",
+      "--c-primary": "#E67240",
+      "--c-accent": "#B98A2E",
+      "--c-surface": "#1E1713",
+      "--c-line": "#3B2E25",
+      "--radius": "2px",
+      "--font-head": "var(--font-marcellus)",
+      "--font-body": "var(--font-jost)",
+    },
+  },
+  "premium-patisserie": {
+    vibe: "butter, burnished copper, morning light on a marble counter",
+    vars: {
+      "--c-bg": "#FAF4EA",
+      "--c-fg": "#33241A",
+      "--c-primary": "#9C5A28",
+      "--c-accent": "#7A8C5E",
+      "--c-surface": "#F2E7D4",
+      "--c-line": "#E2D3B8",
+      "--radius": "18px",
+      "--font-head": "var(--font-cormorant)",
+      "--font-body": "var(--font-nunito-sans)",
+    },
+  },
+  "premium-manuscript": {
+    vibe: "india ink on aged paper, a sienna brushstroke — where stories are kept",
+    vars: {
+      "--c-bg": "#F4EFE4",
+      "--c-fg": "#23262E",
+      "--c-primary": "#2F4858",
+      "--c-accent": "#B4552D",
+      "--c-surface": "#ECE4D2",
+      "--c-line": "#D9CEB6",
+      "--radius": "6px",
+      "--font-head": "var(--font-marcellus)",
+      "--font-body": "var(--font-alegreya-sans)",
+    },
+  },
 };
