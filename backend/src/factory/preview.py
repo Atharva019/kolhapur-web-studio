@@ -120,6 +120,21 @@ def deploy_preview(lead_id: str, out_dir: Path) -> str:
     return url
 
 
+def queue_preview(lead_id: str, actor: str = "operator") -> bool:
+    """Queue a preview_requested event for the worker. Returns False if one is already pending."""
+    sb = get_supabase()
+    pending = (sb.table("events").select("id").eq("type", "preview_requested")
+               .eq("entity_id", lead_id).is_("processed_at", "null").limit(1).execute().data)
+    if pending:  # ponytail: check-then-insert; double-tap worst case = one wasted idempotent rebuild
+        return False
+    upsert_preview_site(lead_id, {"status": "pending"})
+    sb.table("events").insert({
+        "type": "preview_requested", "entity_id": lead_id, "payload": {"lead_id": lead_id},
+    }).execute()
+    audit(actor, "preview_requested", "lead", lead_id, {})
+    return True
+
+
 def run_preview(lead_id: str) -> str:
     """Worker entrypoint: build + deploy, keeping sites.status honest throughout."""
     upsert_preview_site(lead_id, {"status": "building"})

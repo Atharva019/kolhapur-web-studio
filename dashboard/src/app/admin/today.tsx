@@ -3,7 +3,7 @@
 import { ExternalLink, MessageCircle } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { type Overview, waLink } from "./api";
+import { type Autopilot, type Overview, waLink } from "./api";
 
 const STAGES = ["contacted", "replied", "conversing", "proposed", "approved", "paid"] as const;
 
@@ -33,19 +33,55 @@ function FunnelLadder({ funnel }: { funnel: Record<string, number> }) {
   );
 }
 
+function AutopilotCard({ ap, busy, onBuild }: { ap: Autopilot; busy: boolean; onBuild: () => void }) {
+  const done = ap.built_today >= ap.target;
+  const canBuild = ap.remaining_cold > 0 && !done;
+  return (
+    <section className="rounded-xl border bg-card p-4">
+      <div className="flex items-center justify-between pb-2">
+        <h2 className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Preview autopilot</h2>
+        <span className="text-sm font-bold tabular-nums">
+          {ap.built_today}/{ap.target} today
+        </span>
+      </div>
+      <div className="h-2.5 overflow-hidden rounded-full bg-muted">
+        <div
+          className="h-full rounded-full bg-primary transition-[width] duration-500"
+          style={{ width: `${Math.min(100, (ap.built_today / Math.max(1, ap.target)) * 100)}%` }}
+        />
+      </div>
+      <p className="pt-2 text-xs text-muted-foreground">
+        {ap.ready} ready to send · {ap.building} building · {ap.remaining_cold} cold without preview
+      </p>
+      <Button variant="outline" className="mt-2.5 h-11 w-full" disabled={busy || !canBuild} onClick={onBuild}>
+        {ap.remaining_cold === 0
+          ? "No cold leads left — import more"
+          : done
+            ? "Daily target reached"
+            : `Build next ${Math.min(ap.batch, ap.remaining_cold)} now`}
+      </Button>
+    </section>
+  );
+}
+
 export function Today({
   overview,
+  autopilot,
   busy,
   onTransition,
+  onBuildBatch,
 }: {
   overview: Overview;
+  autopilot: Autopilot | null;
   busy: boolean;
   onTransition: (leadId: string, to: string) => void;
+  onBuildBatch: () => void;
 }) {
   const { funnel, escaped, needs_human, queue, total } = overview;
   return (
     <div className="space-y-4">
       <FunnelLadder funnel={funnel} />
+      {autopilot && <AutopilotCard ap={autopilot} busy={busy} onBuild={onBuildBatch} />}
       <p className="px-1 text-xs text-muted-foreground">
         {total} leads
         {Object.entries(escaped).map(([k, v]) => ` · ${k.toLowerCase().replace("_", " ")}: ${v}`)}

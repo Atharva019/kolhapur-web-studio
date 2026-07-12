@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { CheckCircle2, RefreshCw, Sun, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { api, type Deal, type LeadRow, type Overview } from "./api";
+import { api, type Autopilot, type Deal, type LeadRow, type Overview } from "./api";
 import { Approvals } from "./approvals";
 import { Leads } from "./leads";
 import { Today } from "./today";
@@ -18,18 +18,20 @@ export default function AdminPage() {
   const [overview, setOverview] = useState<Overview | null>(null);
   const [deals, setDeals] = useState<Deal[]>([]);
   const [leads, setLeads] = useState<LeadRow[]>([]);
+  const [autopilot, setAutopilot] = useState<Autopilot | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async (pw: string) => {
     setBusy(true);
     try {
-      const [o, d, l] = await Promise.all([
+      const [o, d, l, a] = await Promise.all([
         api("/admin/overview", pw),
         api("/admin/deals", pw),
         api("/admin/leads", pw),
+        api("/admin/autopilot", pw),
       ]);
-      if (!o.ok || !d.ok || !l.ok) {
+      if (!o.ok || !d.ok || !l.ok || !a.ok) {
         setError(o.status === 401 ? "Wrong password" : "Server error — try refresh");
         if (o.status === 401) setAuthed(false);
         return;
@@ -40,6 +42,7 @@ export default function AdminPage() {
       setOverview(await o.json());
       setDeals(await d.json());
       setLeads(await l.json());
+      setAutopilot(await a.json());
     } catch {
       setError("Can't reach the server. It may be waking up — try again in a minute.");
     } finally {
@@ -71,6 +74,13 @@ export default function AdminPage() {
       body: JSON.stringify({ to }),
     });
     if (!r.ok) setError(`Could not update lead (${r.status})`);
+    await load(password);
+  }
+
+  async function buildBatch() {
+    setBusy(true);
+    const r = await api("/admin/autopilot/tick", password, { method: "POST" });
+    if (!r.ok) setError(`Could not queue previews (${r.status})`);
     await load(password);
   }
 
@@ -135,7 +145,9 @@ export default function AdminPage() {
 
       <main className="flex-1 space-y-4 p-4 pb-24">
         {error && <p className="rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">{error}</p>}
-        {tab === "today" && overview && <Today overview={overview} busy={busy} onTransition={transitionLead} />}
+        {tab === "today" && overview && (
+          <Today overview={overview} autopilot={autopilot} busy={busy} onTransition={transitionLead} onBuildBatch={buildBatch} />
+        )}
         {tab === "leads" && (
           <Leads leads={leads} busy={busy} password={password} onTransition={transitionLead} onRefresh={() => load(password)} />
         )}

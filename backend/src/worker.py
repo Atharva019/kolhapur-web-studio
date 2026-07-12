@@ -11,6 +11,7 @@ from src.db.client import get_supabase
 
 POLL_INTERVAL_SECONDS = 5
 BATCH_SIZE = 20
+AUTOPILOT_EVERY_POLLS = 12  # ~60s: refill the ready-preview buffer after sends
 
 
 def handle_message_received(event: dict) -> None:
@@ -85,11 +86,26 @@ def poll_once(sb) -> int:
     return len(rows)
 
 
+def autopilot_tick_safe() -> None:
+    from src.factory.autopilot import autopilot_tick  # local import: keeps worker startup light
+
+    try:
+        queued = autopilot_tick()
+        if queued:
+            print(f"[worker] autopilot queued {len(queued)} preview(s)")
+    except Exception as exc:
+        print(f"[worker] autopilot tick failed: {type(exc).__name__}: {exc}")
+
+
 def main() -> None:
     sb = get_supabase()
     print(f"[worker] polling events every {POLL_INTERVAL_SECONDS}s")
+    polls = 0
     while True:
         poll_once(sb)
+        polls += 1
+        if polls % AUTOPILOT_EVERY_POLLS == 0:
+            autopilot_tick_safe()
         time.sleep(POLL_INTERVAL_SECONDS)
 
 

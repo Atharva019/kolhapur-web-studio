@@ -127,19 +127,30 @@ def admin_leads(x_admin_password: str | None = Header(default=None)):
 def request_preview(lead_id: str, x_admin_password: str | None = Header(default=None)):
     """Queue a preview build for the local worker (Render can't run Node/wrangler)."""
     check_admin(x_admin_password)
-    from src.agent.state import audit
-    from src.factory.preview import upsert_preview_site
+    from src.factory.preview import queue_preview
 
-    sb = get_supabase()
-    pending = (sb.table("events").select("id").eq("type", "preview_requested")
-               .eq("entity_id", lead_id).is_("processed_at", "null").limit(1).execute().data)
-    if not pending:  # ponytail: check-then-insert; double-tap worst case = one wasted idempotent rebuild
-        upsert_preview_site(lead_id, {"status": "pending"})
-        sb.table("events").insert({
-            "type": "preview_requested", "entity_id": lead_id, "payload": {"lead_id": lead_id},
-        }).execute()
-        audit("operator", "preview_requested", "lead", lead_id, {})
+    queue_preview(lead_id)
     return {"status": "queued"}
+
+
+@app.get("/admin/autopilot")
+def admin_autopilot(x_admin_password: str | None = Header(default=None)):
+    """Daily preview counter + buffer state for the dashboard card."""
+    check_admin(x_admin_password)
+    from src.factory.autopilot import autopilot_status
+
+    s = autopilot_status()
+    s["remaining_cold"] = len(s.pop("candidates"))
+    return s
+
+
+@app.post("/admin/autopilot/tick")
+def admin_autopilot_tick(x_admin_password: str | None = Header(default=None)):
+    """Queue the next batch now instead of waiting for the worker's ~60s tick."""
+    check_admin(x_admin_password)
+    from src.factory.autopilot import autopilot_tick
+
+    return {"queued": autopilot_tick()}
 
 
 class TransitionIn(BaseModel):

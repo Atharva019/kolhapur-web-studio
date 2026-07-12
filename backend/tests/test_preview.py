@@ -114,9 +114,9 @@ def test_admin_leads_merges_preview_and_deal(get_sb, monkeypatch):
     assert rows["l2"]["deal"] is None
 
 
-@patch("src.agent.state.audit")
+@patch("src.factory.preview.audit")
 @patch("src.factory.preview.upsert_preview_site")
-@patch("src.main.get_supabase")
+@patch("src.factory.preview.get_supabase")
 def test_request_preview_queues_event_and_dedups(get_sb, upsert, audit_, monkeypatch):
     headers = _admin(monkeypatch)
     sb = MagicMock()

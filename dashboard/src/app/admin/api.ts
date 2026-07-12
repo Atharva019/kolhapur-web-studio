@@ -33,6 +33,15 @@ export type LeadRow = Lead & {
   deal: { id: string; price: number; status: string; payment_status: string | null } | null;
 };
 
+export type Autopilot = {
+  built_today: number;
+  target: number;
+  batch: number;
+  ready: number;
+  building: number;
+  remaining_cold: number;
+};
+
 export type Msg = { role: string; content: string };
 
 export function api(path: string, password: string, init: RequestInit = {}) {
