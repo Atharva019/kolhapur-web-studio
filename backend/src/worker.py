@@ -4,6 +4,7 @@ Single worker by design (doc 09 seam). Stateless — all state lives in Postgres
 Run: python -m src.worker
 """
 
+import sys
 import time
 from datetime import datetime, timezone
 
@@ -98,6 +99,7 @@ def autopilot_tick_safe() -> None:
 
 
 def main() -> None:
+    sys.stdout.reconfigure(line_buffering=True)  # logs stay visible under nohup/pipes
     sb = get_supabase()
     print(f"[worker] polling events every {POLL_INTERVAL_SECONDS}s")
     polls = 0

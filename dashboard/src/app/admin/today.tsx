@@ -53,6 +53,9 @@ function AutopilotCard({ ap, busy, onBuild }: { ap: Autopilot; busy: boolean; on
       <p className="pt-2 text-xs text-muted-foreground">
         {ap.ready} ready to send · {ap.building} building · {ap.remaining_cold} cold without preview
       </p>
+      <p className="pt-1 text-xs text-muted-foreground/70">
+        Builds run on your machine — keep the worker running (backend: python -m src.worker)
+      </p>
       <Button variant="outline" className="mt-2.5 h-11 w-full" disabled={busy || !canBuild} onClick={onBuild}>
         {ap.remaining_cold === 0
           ? "No cold leads left — import more"

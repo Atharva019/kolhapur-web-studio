@@ -10,14 +10,20 @@ cd ~/MONO/Startup/claude && set -a && . ./.env && set +a
 
 ## The daily loop (~45 minutes)
 
+0. **Start the worker** and keep it running while you work — nothing builds without it:
+   ```bash
+   cd backend && .venv/bin/python -m src.worker
+   ```
+   It processes chat/payment events AND runs the preview autopilot: every ~60s it tops the buffer back up to 5 ready previews for unsent COLD leads (max 10 builds/day). Marking leads contacted is what triggers building the next ones. Render only hosts the API — pushing code or opening the dashboard does **not** build previews; only this process does.
+
 1. **Pick today's leads** — top 5 by score that are still COLD:
    Open the dashboard — https://kws-dashboard.pages.dev/admin from any phone/laptop (backend on Render free tier sleeps after 15 min idle; first load can take ~1 min to wake). Local fallback: `cd dashboard && npm run dev` → http://localhost:3000/admin. Skip anyone already CONTACTED.
 
-2. **Build their previews** (if not built yet):
+2. **Open their previews** — the autopilot usually built them already (Today tab → Preview autopilot card; "Build next 5 now" queues a batch without waiting for the tick). Check each link on your phone. Manual fallback for one lead (or a premium theme):
    ```bash
    .venv/bin/python ops/generate-preview.py --lead-id <id> --deploy
    ```
-   Open the link on your phone. If it looks wrong, fix or skip that lead.
+   If it looks wrong, fix or skip that lead.
 
 3. **Draft the outreach**:
    ```bash
