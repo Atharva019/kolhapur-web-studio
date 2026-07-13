@@ -1,6 +1,8 @@
 import hmac
+import json
 import logging
 import os
+import urllib.request
 
 from fastapi import FastAPI, Header, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -127,13 +129,34 @@ def admin_leads(x_admin_password: str | None = Header(default=None)):
     return [{**l, "preview": previews.get(l["id"]), "deal": deals.get(l["id"])} for l in leads]
 
 
+def dispatch_cloud_worker() -> None:
+    """Fire-and-forget wake of the GitHub Actions builder; its hourly schedule is the fallback."""
+    repo = os.environ.get("GITHUB_REPO", "")
+    token = os.environ.get("GITHUB_DISPATCH_TOKEN", "")
+    if not (repo and token):
+        return
+    req = urllib.request.Request(
+        f"https://api.github.com/repos/{repo}/dispatches",
+        data=json.dumps({"event_type": "preview-worker"}).encode(),
+        headers={"Authorization": f"Bearer {token}",
+                 "Accept": "application/vnd.github+json",
+                 "User-Agent": "kws-backend"},
+        method="POST",
+    )
+    try:
+        urllib.request.urlopen(req, timeout=5)
+    except Exception:
+        log.warning("cloud worker dispatch failed — hourly schedule will catch up")
+
+
 @app.post("/admin/leads/{lead_id}/preview")
 def request_preview(lead_id: str, x_admin_password: str | None = Header(default=None)):
-    """Queue a preview build for the local worker (Render can't run Node/wrangler)."""
+    """Queue a preview build and wake a builder (cloud Action, or local worker if running)."""
     check_admin(x_admin_password)
     from src.factory.preview import queue_preview
 
     queue_preview(lead_id)
+    dispatch_cloud_worker()
     return {"status": "queued"}
 
 
@@ -154,7 +177,10 @@ def admin_autopilot_tick(x_admin_password: str | None = Header(default=None)):
     check_admin(x_admin_password)
     from src.factory.autopilot import autopilot_tick
 
-    return {"queued": autopilot_tick()}
+    queued = autopilot_tick()
+    if queued:
+        dispatch_cloud_worker()
+    return {"queued": queued}
 
 
 class TransitionIn(BaseModel):

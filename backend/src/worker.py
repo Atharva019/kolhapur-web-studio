@@ -60,21 +60,16 @@ def process_event(event: dict) -> None:
             print(f"[worker] handler failed for {event['id']}: {type(exc).__name__}: {exc}")
 
 
-def poll_once(sb) -> int:
-    """Process one batch of unprocessed events. Returns number processed.
+def poll_once(sb, types: tuple[str, ...] | None = None) -> int:
+    """Process one batch of unprocessed events (optionally only given types).
 
     Idempotent: the update is guarded on processed_at still being null,
     so re-running over the same event is a no-op.
     """
-    rows = (
-        sb.table("events")
-        .select("*")
-        .is_("processed_at", "null")
-        .order("created_at")
-        .limit(BATCH_SIZE)
-        .execute()
-        .data
-    )
+    query = sb.table("events").select("*").is_("processed_at", "null")
+    if types:
+        query = query.in_("type", list(types))
+    rows = query.order("created_at").limit(BATCH_SIZE).execute().data
     for event in rows:
         process_event(event)
         (
@@ -111,5 +106,22 @@ def main() -> None:
         time.sleep(POLL_INTERVAL_SECONDS)
 
 
+def run_once(types: tuple[str, ...] | None = None) -> int:
+    """One-shot mode for the cloud builder: tick autopilot, drain matching events, exit."""
+    sys.stdout.reconfigure(line_buffering=True)
+    sb = get_supabase()
+    autopilot_tick_safe()
+    total = 0
+    while (n := poll_once(sb, types)) > 0:
+        total += n
+    print(f"[worker] --once done: {total} event(s) processed")
+    return total
+
+
 if __name__ == "__main__":
-    main()
+    if "--once" in sys.argv:
+        # cloud builder handles previews only — chat/payment events need the
+        # operator's LLM keys and judgment, so they stay with the local worker
+        run_once(types=("preview_requested",))
+    else:
+        main()

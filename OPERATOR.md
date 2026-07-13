@@ -10,11 +10,11 @@ cd ~/MONO/Startup/claude && set -a && . ./.env && set +a
 
 ## The daily loop (~45 minutes)
 
-0. **Start the worker** and keep it running while you work — nothing builds without it:
+0. **Start the worker** and keep it running while you work:
    ```bash
    cd backend && .venv/bin/python -m src.worker
    ```
-   It processes chat/payment events AND runs the preview autopilot: every ~60s it tops the buffer back up to 5 ready previews for unsent COLD leads (max 10 builds/day). Marking leads contacted is what triggers building the next ones. Render only hosts the API — pushing code or opening the dashboard does **not** build previews; only this process does.
+   It handles chat replies and payment/delivery events — those always need this local process. **Previews no longer depend on it**: a GitHub Actions builder (`.github/workflows/preview-worker.yml`) wakes on every dashboard preview tap and sweeps hourly 9:00–21:00 IST, running the autopilot (top the buffer to 5 ready previews for unsent COLD leads, max 10 builds/day). Marking leads contacted is what triggers building the next ones. The local worker also builds previews when running — whoever grabs the event first wins; both are safe.
 
 1. **Pick today's leads** — top 5 by score that are still COLD:
    Open the dashboard — https://kws-dashboard.pages.dev/admin from any phone/laptop (backend on Render free tier sleeps after 15 min idle; first load can take ~1 min to wake). Local fallback: `cd dashboard && npm run dev` → http://localhost:3000/admin. Skip anyone already CONTACTED.
