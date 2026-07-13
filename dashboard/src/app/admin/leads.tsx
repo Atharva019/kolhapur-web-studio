@@ -21,8 +21,15 @@ const NEXT: Record<string, [string, string]> = {
   DELIVERED: ["CLOSED", "Close"],
 };
 
-function PreviewCell({ lead, busy, onRequest }: { lead: LeadRow; busy: boolean; onRequest: () => void }) {
-  const p = lead.preview;
+export function PreviewCell({
+  preview: p,
+  busy,
+  onRequest,
+}: {
+  preview: LeadRow["preview"];
+  busy: boolean;
+  onRequest: () => void;
+}) {
   if (p?.status === "deployed" && p.url) {
     return (
       <Button
@@ -112,7 +119,7 @@ export function Leads({
             </div>
           )}
           <div className="flex items-center gap-2 pt-2.5">
-            <PreviewCell lead={l} busy={busy} onRequest={() => requestPreview(l.id)} />
+            <PreviewCell preview={l.preview} busy={busy} onRequest={() => requestPreview(l.id)} />
             {waLink(l.phone) && (
               <Button
                 variant="outline"

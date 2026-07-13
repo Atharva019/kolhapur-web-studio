@@ -1,9 +1,10 @@
 "use client";
 
-import { ExternalLink, MessageCircle } from "lucide-react";
+import { MessageCircle } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { type Autopilot, type Overview, waLink } from "./api";
+import { PreviewCell } from "./leads";
 
 const STAGES = ["contacted", "replied", "conversing", "proposed", "approved", "paid"] as const;
 
@@ -73,12 +74,14 @@ export function Today({
   busy,
   onTransition,
   onBuildBatch,
+  onRequestPreview,
 }: {
   overview: Overview;
   autopilot: Autopilot | null;
   busy: boolean;
   onTransition: (leadId: string, to: string) => void;
   onBuildBatch: () => void;
+  onRequestPreview: (leadId: string) => void;
 }) {
   const { funnel, escaped, needs_human, queue, total } = overview;
   return (
@@ -137,18 +140,11 @@ export function Today({
               {[l.category, l.phone ?? "no phone"].filter(Boolean).join(" · ")}
             </p>
             <div className="flex items-center gap-2 pt-2.5">
-              {l.preview_url ? (
-                <Button
-                  variant="outline"
-                  nativeButton={false}
-                  className="h-11 flex-1"
-                  render={<a href={l.preview_url} target="_blank" rel="noreferrer" />}
-                >
-                  Preview <ExternalLink className="size-3.5" />
-                </Button>
-              ) : (
-                <span className="flex-1 text-center text-xs text-muted-foreground">no preview yet</span>
-              )}
+              <PreviewCell
+                preview={l.preview_status ? { status: l.preview_status, url: l.preview_url ?? null } : null}
+                busy={busy}
+                onRequest={() => onRequestPreview(l.id)}
+              />
               {waLink(l.phone) && (
                 <Button
                   variant="outline"

@@ -77,6 +77,13 @@ export default function AdminPage() {
     await load(password);
   }
 
+  async function requestPreview(leadId: string) {
+    setBusy(true);
+    const r = await api(`/admin/leads/${leadId}/preview`, password, { method: "POST" });
+    if (!r.ok) setError(`Could not queue preview (${r.status})`);
+    await load(password);
+  }
+
   async function buildBatch() {
     setBusy(true);
     const r = await api("/admin/autopilot/tick", password, { method: "POST" });
@@ -146,7 +153,14 @@ export default function AdminPage() {
       <main className="flex-1 space-y-4 p-4 pb-24">
         {error && <p className="rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">{error}</p>}
         {tab === "today" && overview && (
-          <Today overview={overview} autopilot={autopilot} busy={busy} onTransition={transitionLead} onBuildBatch={buildBatch} />
+          <Today
+            overview={overview}
+            autopilot={autopilot}
+            busy={busy}
+            onTransition={transitionLead}
+            onBuildBatch={buildBatch}
+            onRequestPreview={requestPreview}
+          />
         )}
         {tab === "leads" && (
           <Leads leads={leads} busy={busy} password={password} onTransition={transitionLead} onRefresh={() => load(password)} />

@@ -114,6 +114,29 @@ def test_admin_leads_merges_preview_and_deal(get_sb, monkeypatch):
     assert rows["l2"]["deal"] is None
 
 
+@patch("src.main.get_supabase")
+def test_admin_overview_queue_includes_preview_status(get_sb, monkeypatch):
+    headers = _admin(monkeypatch)
+    sb = MagicMock()
+    sb.table.side_effect = _table_router({
+        "leads": {"select": [
+            {"id": "l1", "name": "A", "phone": None, "status": "COLD", "score": 9, "category": "cafe"},
+            {"id": "l2", "name": "B", "phone": None, "status": "COLD", "score": 8, "category": "cafe"},
+            {"id": "l3", "name": "C", "phone": None, "status": "COLD", "score": 7, "category": "cafe"},
+        ]},
+        "sites": {"select.eq": [
+            {"lead_id": "l1", "status": "deployed", "url": "https://p1.pages.dev"},
+            {"lead_id": "l2", "status": "building", "url": None},
+        ]},
+    })
+    get_sb.return_value = sb
+
+    queue = {q["id"]: q for q in client.get("/admin/overview", headers=headers).json()["queue"]}
+    assert queue["l1"]["preview_status"] == "deployed" and queue["l1"]["preview_url"] == "https://p1.pages.dev"
+    assert queue["l2"]["preview_status"] == "building" and queue["l2"]["preview_url"] is None
+    assert queue["l3"]["preview_status"] is None
+
+
 @patch("src.factory.preview.audit")
 @patch("src.factory.preview.upsert_preview_site")
 @patch("src.factory.preview.get_supabase")

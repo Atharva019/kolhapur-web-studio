@@ -88,9 +88,13 @@ def admin_overview(x_admin_password: str | None = Header(default=None)):
     check_admin(x_admin_password)
     sb = get_supabase()
     leads = sb.table("leads").select("id, name, phone, status, score, category").execute().data
-    previews = (sb.table("sites").select("lead_id, url")
-                .eq("kind", "preview").eq("status", "deployed").execute().data)
-    preview_urls = {p["lead_id"]: p["url"] for p in previews}
+    previews = {p["lead_id"]: p for p in
+                sb.table("sites").select("lead_id, url, status").eq("kind", "preview").execute().data}
+
+    def preview_fields(lead_id):
+        p = previews.get(lead_id)
+        return {"preview_url": p["url"] if p and p["status"] == "deployed" else None,
+                "preview_status": p["status"] if p else None}
 
     statuses = [l["status"] for l in leads]
     queue = sorted((l for l in leads if l["status"] == "COLD"), key=lambda l: l["score"] or 0, reverse=True)[:10]
@@ -99,7 +103,7 @@ def admin_overview(x_admin_password: str | None = Header(default=None)):
         "escaped": {s: statuses.count(s) for s in ("NEEDS_HUMAN", "DEAD", "OPTED_OUT") if s in statuses},
         "total": len(leads),
         "needs_human": [l for l in leads if l["status"] == "NEEDS_HUMAN"],
-        "queue": [{**l, "preview_url": preview_urls.get(l["id"])} for l in queue],
+        "queue": [{**l, **preview_fields(l["id"])} for l in queue],
     }
 
 

@@ -8,6 +8,7 @@ export type Lead = {
   score: number | null;
   category: string | null;
   preview_url?: string | null;
+  preview_status?: "pending" | "building" | "deployed" | "failed" | null;
 };
 
 export type Overview = {
