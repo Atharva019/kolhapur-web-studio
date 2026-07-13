@@ -87,7 +87,7 @@ def admin_overview(x_admin_password: str | None = Header(default=None)):
     """Everything the Today tab needs in one call: funnel, escalations, outreach queue."""
     check_admin(x_admin_password)
     sb = get_supabase()
-    leads = sb.table("leads").select("id, name, phone, status, score, category").execute().data
+    leads = sb.table("leads").select("id, name, phone, status, score, category, language").execute().data
     previews = {p["lead_id"]: p for p in
                 sb.table("sites").select("lead_id, url, status").eq("kind", "preview").execute().data}
 

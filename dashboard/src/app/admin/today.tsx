@@ -3,7 +3,7 @@
 import { MessageCircle } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { type Autopilot, type Overview, waLink } from "./api";
+import { type Autopilot, type Overview, waLink, waOutreachLink } from "./api";
 import { PreviewCell } from "./leads";
 
 const STAGES = ["contacted", "replied", "conversing", "proposed", "approved", "paid"] as const;
@@ -145,13 +145,20 @@ export function Today({
                 busy={busy}
                 onRequest={() => onRequestPreview(l.id)}
               />
-              {waLink(l.phone) && (
+              {waOutreachLink(l) && (
                 <Button
-                  variant="outline"
+                  variant={l.preview_url ? "default" : "outline"}
                   size="icon"
                   nativeButton={false}
                   className="size-11"
-                  render={<a href={waLink(l.phone)!} target="_blank" rel="noreferrer" aria-label="Open WhatsApp" />}
+                  render={
+                    <a
+                      href={waOutreachLink(l)!}
+                      target="_blank"
+                      rel="noreferrer"
+                      aria-label={l.preview_url ? "WhatsApp with first-touch message loaded" : "Open WhatsApp"}
+                    />
+                  }
                 >
                   <MessageCircle />
                 </Button>
