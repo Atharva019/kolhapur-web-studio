@@ -63,6 +63,9 @@ export function waLink(phone: string | null): string | null {
 // category + a variant picked deterministically from the lead id) ----------
 
 const SENDER = process.env.NEXT_PUBLIC_OPERATOR_NAME ?? "Atharva";
+// leads.language defaults to 'mr' in the DB for every import, so it can't express a
+// choice — outreach language is a global dial instead (en until Marathi converts better)
+const OUTREACH_LANG = process.env.NEXT_PUBLIC_OUTREACH_LANG ?? "en";
 const STOP_LINE = "Reply STOP / नको असल्यास STOP";
 const CATEGORY_MR: Record<string, string> = { cafe: "कॅफे", restaurant: "रेस्टॉरंट", resort: "रिसॉर्ट" };
 
@@ -74,7 +77,7 @@ function pick<T>(arr: T[], seed: string): T {
 
 export function firstTouchMessage(lead: Lead, previewUrl: string): string {
   const cat = (lead.category ?? "").trim().toLowerCase();
-  const lang = lead.language ?? "mr";
+  const lang = OUTREACH_LANG;
   if (lang === "en") {
     const body = pick(
       [
