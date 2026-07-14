@@ -50,6 +50,60 @@ def chat(lead_id: str, body: ChatIn):
         raise HTTPException(status_code=500, detail="agent error")
 
 
+# ---------- public website intake (brand page form) ----------
+
+class IntakeIn(BaseModel):
+    name: str
+    email: str
+    message: str
+    services: list[str] = []
+
+
+def validate_intake(body: IntakeIn) -> tuple[str, str, str]:
+    """Trust-boundary checks for the public form. Returns stripped (name, email, message)."""
+    name, email, message = body.name.strip(), body.email.strip(), body.message.strip()
+    if not (name and email and message):
+        raise HTTPException(status_code=422, detail="name, email and message are required")
+    if len(name) > 120 or len(email) > 254 or len(message) > 2000:
+        raise HTTPException(status_code=422, detail="field too long")
+    if "@" not in email or " " in email:
+        raise HTTPException(status_code=422, detail="invalid email")
+    if len(body.services) > 12 or any(len(s) > 40 for s in body.services):
+        raise HTTPException(status_code=422, detail="bad services list")
+    return name, email, message
+
+
+@app.post("/leads/intake")
+def leads_intake(body: IntakeIn):
+    """Public: webcraft.in contact form -> lead + first agent turn. Returns lead_id for /chat."""
+    name, email, message = validate_intake(body)
+    from src.agent.runner import run_agent
+    from src.agent.tools import save_requirement
+
+    sb = get_supabase()
+    # ponytail: dedupe by (name, source) — no email column on leads; resubmits resume the same conversation
+    existing = sb.table("leads").select("id").eq("name", name).eq("source", "website").limit(1).execute().data
+    if existing:
+        lead_id = existing[0]["id"]
+    else:
+        lead_id = sb.table("leads").insert({
+            "name": name, "source": "website", "status": "COLD",
+            "language": "en", "score": 90, "has_website": False,
+        }).execute().data[0]["id"]
+        save_requirement(lead_id, "contact_email", email)
+        if body.services:
+            save_requirement(lead_id, "interested_in", ", ".join(body.services))
+        advance_to(lead_id, "QUALIFYING", actor="system")  # inbound: skip the outreach states
+
+    first = message + (f"\n\n(Selected on the website: {', '.join(body.services)})" if body.services else "")
+    try:
+        reply = run_agent(lead_id, first)
+    except Exception:
+        log.exception("intake agent failed")
+        reply = "Thanks! Your details are with our team — expect a reply within 24 hours."
+    return {"lead_id": lead_id, "reply": reply}
+
+
 # ---------- admin (basic env-password auth for now) ----------
 
 def check_admin(password: str | None) -> None:
